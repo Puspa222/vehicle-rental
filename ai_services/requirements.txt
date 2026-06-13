@@ -1,0 +1,7 @@
+#backend dependancies
+fastapi
+uvicorn 
+
+
+#ai dependancies 
+langchain
