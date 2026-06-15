@@ -9,4 +9,10 @@ app=FastAPI(
 
 @app.get("/")
 def home():
-    return ask_llm("What is the capital of Nepal?")
+    return {"Message":"Server is Healthy"}
+
+@app.get("/ask")
+def ai_answer(text:str):
+    result=ask_llm(text)
+    return {"answer":result}
+

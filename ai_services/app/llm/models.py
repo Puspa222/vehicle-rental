@@ -1,6 +1,8 @@
 import requests
 
-OLLAMA_URL = "http://host.docker.internal:11434/api/chat"
+import os
+
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
 
 def ask_llm(user_text):
     response = requests.post(
@@ -10,7 +12,8 @@ def ask_llm(user_text):
             "messages": [
                 {"role": "system", "content": "You are a AI for answering questions."},
                 {"role": "user", "content": user_text}
-            ]
+            ],
+            "stream": False
         }
     )
 
