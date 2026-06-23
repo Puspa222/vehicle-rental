@@ -1,0 +1,18 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/main ./cmd/api"
+  bin = "tmp/main"
+  full_bin = "./tmp/main"
+  include_ext = ["go"]
+  exclude_dir = ["tmp", "vendor", "database/migrations"]
+
+[log]
+  time = true
+
+[color]
+  main = "cyan"
+  watcher = "green"
+  build = "yellow"
+  runner = "magenta"
