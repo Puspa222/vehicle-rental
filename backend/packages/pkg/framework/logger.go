@@ -118,9 +118,9 @@ func (l *Logger) GetFxLogger() fxevent.Logger {
 func (l *FxLogger) LogEvent(event fxevent.Event) {
 	switch e := event.(type) {
 	case *fxevent.OnStartExecuting:
-		l.Logger.Debug("OnStart hook executing: ",
-			zap.String("callee", e.FunctionName),
-			zap.String("caller", e.CallerName),
+		l.Debugw("OnStart hook executing",
+			"callee", e.FunctionName,
+			"caller", e.CallerName,
 		)
 	case *fxevent.OnStartExecuted:
 		if e.Err != nil {
