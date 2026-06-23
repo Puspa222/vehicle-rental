@@ -1,21 +1,12 @@
-import requests
+from langchain_core.messages import HumanMessage
+from app.graph.agent_graph import graph
 
-import os
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
-
-def ask_llm(user_text):
-    response = requests.post(
-        OLLAMA_URL,
-        json={
-            "model": "qwen3:8b",
-            "messages": [
-                {"role": "system", "content": "You are a AI for answering questions."},
-                {"role": "user", "content": user_text}
-            ],
-            "stream": False
-        }
-    )
-
-    return response.json()["message"]["content"]
-
+def ask_llm(user_text: str) -> str:
+    """
+    Run the LangGraph agent with the user's question and return the final answer.
+    """
+    initial_state = {"messages": [HumanMessage(content=user_text)]}
+    final_state = graph.invoke(initial_state)
+    # The last message in the list is the AI's final response
+    return final_state["messages"][-1].content

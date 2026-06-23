@@ -1,7 +1,15 @@
 #backend dependancies
 fastapi
-uvicorn 
+uvicorn
 
-
-#ai dependancies 
+#ai dependancies
 langchain
+langchain-ollama
+langchain-core
+langgraph
+
+#tool dependecies
+geopy
+bs4
+requests
+urllib3
