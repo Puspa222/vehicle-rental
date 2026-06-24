@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/Puspa222/vehicle-rental/backend/common"
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 )
 
 type Controller struct{}

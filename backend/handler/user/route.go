@@ -28,6 +28,6 @@ func RegisterRoute(
 			Summary:     "Create User",
 			Tags:        []string{"User"},
 		},
-		route.controller.HandleCreateUser,
+		// route.controller.HandleCreateUser,
 	)
 }

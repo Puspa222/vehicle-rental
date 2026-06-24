@@ -19,6 +19,10 @@ type Env struct {
 	DBUser        string `konf:"DB_USER"`
 	DBPass        string `konf:"DB_PASS"`
 	DBTimeZone    string `konf:"DB_TIMEZONE"`
+
+	AccessSecret       string `konf:"ACCESS_SECRET"`
+	RefreshSecret      string `konf:"REFRESH_SECRET"`
+	GoogleMailPassword string `konf:"GOOGLE_MAIL_PASSWORD"`
 }
 
 var globalEnv = Env{

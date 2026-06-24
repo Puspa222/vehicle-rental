@@ -1,35 +1,173 @@
 package user
 
 import (
-	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"net/smtp"
+	"time"
 
-	"github.com/Puspa222/vehicle-rental/backend/common"
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
+	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/service/user"
+	"github.com/gin-gonic/gin"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Controller struct {
+	logger  framework.Logger
 	service *user.Service
+	env     *framework.Env
 }
 
-func NewController(service *user.Service) *Controller {
+func NewController(
+	logger framework.Logger,
+	service *user.Service,
+	env *framework.Env,
+) *Controller {
 	return &Controller{
-		service: service,
+		logger,
+		service,
+		env,
 	}
+}
+
+func HashPassword(password string) (string, error) {
+	bytes, err := bcrypt.GenerateFromPassword([]byte(password), 5)
+	return string(bytes), err
+}
+
+func CheckPasswordHash(password, hash string) bool {
+	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+	return err == nil
+}
+
+func (c *Controller) SendEmail(email, otp string) error {
+	auth := smtp.PlainAuth(
+		"",
+		"acharya.rajan.raj11@gmail.com",
+		c.env.GoogleMailPassword,
+		"smtp.gmail.com",
+	)
+	msg := fmt.Sprintf("Your verification code is %v. The code will expired in 2 minutes", otp)
+	err := smtp.SendMail(
+		"smtp.gmail.com:587",
+		auth,
+		"acharya.rajan.raj11@gmail.com",
+		[]string{email},
+		[]byte(msg),
+	)
+	if err != nil {
+		c.logger.Error("[user] error: SendEmail ::", err)
+		return domainerror.ErrInternal
+	}
+	return nil
+}
+
+func (c *Controller) GenerateOtp() (string, error) {
+	bytes := make([]byte, 3)
+	if _, err := rand.Read(bytes); err != nil {
+		c.logger.Error("[user] error: GenerateOtp:: ", err)
+		return "", domainerror.ErrInternal
+	}
+	return hex.EncodeToString(bytes), nil
+}
+
+func (c *Controller) HandleSignupInit(
+	ctx *gin.Context,
+	input *common.Request[SignupInitRequest],
+) (*common.Response[SignupInitResponse], error) {
+
+	if err := c.service.CheckExistingUser(ctx, input.Body.Email); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	signupPendingModel, _ := input.Body.ToModel()
+	otp, err := c.GenerateOtp()
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	hashedOTP, err := HashPassword(otp)
+	if err != nil {
+		c.logger.Error("[user] error: HashOTP ::", err)
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	}
+	signupPendingModel.OTPHash = hashedOTP
+	signupPendingModel.ExpiresAt = time.Now().Add(2 * time.Minute)
+
+	existingSignupPending, err := c.service.FindSignupPendingRequest(ctx, input.Body.Email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if existingSignupPending == nil {
+		go c.SendEmail(signupPendingModel.Email, otp)
+		err = c.service.CreateSignupPending(ctx, signupPendingModel)
+		if err != nil {
+			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
+		}
+		return &common.Response[SignupInitResponse]{
+			Body: SignupInitResponse{
+				Message: "OTP Sent Successfully",
+			},
+		}, nil
+	} else {
+		newOTP, err := c.GenerateOtp()
+		if err != nil {
+			return nil, common.HandleResponseError(c.logger, err)
+		}
+		hashedNewOTP, err := HashPassword(newOTP)
+		if err != nil {
+			c.logger.Error("[user] error: HashOTP ::", err)
+			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
+		}
+		go c.SendEmail(signupPendingModel.Email, newOTP)
+		existingSignupPending.OTPHash = hashedNewOTP
+		expiresAt := time.Now().Add(5 * time.Minute)
+		existingSignupPending.ExpiresAt = expiresAt
+		err = c.service.UpdateSignupPending(ctx, existingSignupPending)
+		if err != nil {
+			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
+		}
+	}
+	return &common.Response[SignupInitResponse]{
+		Body: SignupInitResponse{
+			Message: "OTP Sent Successfully",
+		},
+	}, nil
 }
 
 func (c *Controller) HandleCreateUser(
-	ctx context.Context,
+	ctx *gin.Context,
 	input *common.Request[CreateUserRequest],
-) (*common.Response[UserCreateResponse], error) {
+) (*common.Response[common.MessageOnlyWithID], error) {
 
-	err := c.service.CreateUser(input.Body.Name, input.Body.Email)
+	hashedPassword, err := HashPassword(input.Body.Password)
 	if err != nil {
-		return nil, err
+		c.logger.Error("[user] error: HashPassword ::", err)
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
 	}
-
-	return &common.Response[UserCreateResponse]{
-		Body: UserCreateResponse{
-			Message: "User created successfully",
+	input.Body.Password = hashedPassword
+	userModel, _ := input.Body.ToModel()
+	signupPending, err := c.service.FindSignupPendingRequest(ctx, input.Body.Email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if signupPending.ExpiresAt.Before(time.Now()) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrOTPExpired)
+	}
+	if !CheckPasswordHash(input.Body.OTP, signupPending.OTPHash) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidOTP)
+	}
+	go c.service.DeleteSignupPending(ctx, signupPending.ID)
+	userModel.IsVerified = true
+	newUser, err := c.service.CreateUser(ctx, userModel)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	return &common.Response[common.MessageOnlyWithID]{
+		Body: common.MessageOnlyWithID{
+			Message: "user Created Successfully",
+			ID:      newUser.ID,
 		},
 	}, nil
 }
