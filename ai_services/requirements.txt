@@ -1,0 +1,15 @@
+#backend dependancies
+fastapi
+uvicorn
+
+#ai dependancies
+langchain
+langchain-ollama
+langchain-core
+langgraph
+
+#tool dependecies
+geopy
+bs4
+requests
+urllib3
