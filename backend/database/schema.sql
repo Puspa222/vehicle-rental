@@ -8,6 +8,7 @@ CREATE TABLE "public"."users" (
     "full_name" VARCHAR(100),
     "role" VARCHAR(20) NOT NULL,
     "is_verified" BOOLEAN NOT NULL DEFAULT FALSE,
+    "refresh_token" VARCHAR(255) NOT NULL,
     "created_at" TIMESTAMPTZ,
     "updated_at" TIMESTAMPTZ,
     "deleted_at" TIMESTAMPTZ,

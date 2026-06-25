@@ -1,6 +1,7 @@
 package user
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -11,7 +12,6 @@ import (
 	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/service/user"
-	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -50,13 +50,30 @@ func (c *Controller) SendEmail(email, otp string) error {
 		c.env.GoogleMailPassword,
 		"smtp.gmail.com",
 	)
-	msg := fmt.Sprintf("Your verification code is %v. The code will expired in 2 minutes", otp)
+	message := []byte(fmt.Sprintf(
+		"From: Sarathi <acharya.rajan.raj11@gmail.com>\r\n"+
+			"To: %s\r\n"+
+			"Subject: Sarathi Verification Code\r\n"+
+			"MIME-Version: 1.0\r\n"+
+			"Content-Type: text/plain; charset=\"UTF-8\"\r\n"+
+			"\r\n"+
+			"Hello,\r\n\r\n"+
+			"You requested a verification code for Sarathi.\r\n\r\n"+
+			"Your One-Time Password (OTP) is: %s\r\n\r\n"+
+			"This code will expire in 2 minutes.\r\n\r\n"+
+			"If you did not request this, please ignore this email.\r\n\r\n"+
+			"Regards,\r\n"+
+			"Sarathi Team\r\n",
+		email,
+		otp,
+	))
+
 	err := smtp.SendMail(
 		"smtp.gmail.com:587",
 		auth,
 		"acharya.rajan.raj11@gmail.com",
 		[]string{email},
-		[]byte(msg),
+		message,
 	)
 	if err != nil {
 		c.logger.Error("[user] error: SendEmail ::", err)
@@ -75,11 +92,12 @@ func (c *Controller) GenerateOtp() (string, error) {
 }
 
 func (c *Controller) HandleSignupInit(
-	ctx *gin.Context,
+	ctx context.Context,
 	input *common.Request[SignupInitRequest],
 ) (*common.Response[SignupInitResponse], error) {
 
 	if err := c.service.CheckExistingUser(ctx, input.Body.Email); err != nil {
+		c.logger.Infoln("error")
 		return nil, common.HandleResponseError(c.logger, err)
 	}
 	signupPendingModel, _ := input.Body.ToModel()
@@ -137,7 +155,7 @@ func (c *Controller) HandleSignupInit(
 }
 
 func (c *Controller) HandleCreateUser(
-	ctx *gin.Context,
+	ctx context.Context,
 	input *common.Request[CreateUserRequest],
 ) (*common.Response[common.MessageOnlyWithID], error) {
 

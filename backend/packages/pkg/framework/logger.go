@@ -42,8 +42,7 @@ func GetLogger() Logger {
 	if globalLog != nil {
 		return *globalLog
 	}
-
-	globalLog = newLogger() 
+	globalLog := newLogger()
 	return *globalLog
 }
 
@@ -72,7 +71,7 @@ func newLogger() *Logger {
 	case "fatal":
 		level = zapcore.FatalLevel
 	default:
-		level = zap.PanicLevel
+		level = zap.DebugLevel
 	}
 	config.Level.SetLevel(level)
 	zapLogger, _ = config.Build()
@@ -118,9 +117,9 @@ func (l *Logger) GetFxLogger() fxevent.Logger {
 func (l *FxLogger) LogEvent(event fxevent.Event) {
 	switch e := event.(type) {
 	case *fxevent.OnStartExecuting:
-		l.Debugw("OnStart hook executing",
-			"callee", e.FunctionName,
-			"caller", e.CallerName,
+		l.Logger.Debug("OnStart hook executing: ",
+			zap.String("callee", e.FunctionName),
+			zap.String("caller", e.CallerName),
 		)
 	case *fxevent.OnStartExecuted:
 		if e.Err != nil {

@@ -8,11 +8,10 @@ import (
 )
 
 type SignUpPending struct {
-	ID        string         `json:"id" gorm:"primaryKey;type:varchar(16)"`
-	Email     string         `json:"email" gorm:"type:varchar(100);not null"`
-	OTPHash   string         `json:"otp_hash" gorm:"type:varchar(255);not null"`
-	ExpiresAt time.Time      `json:"expires_at"`
-	DeletedAt gorm.DeletedAt `json:"deleted_at,omitempty" gorm:"index"`
+	ID        string    `json:"id" gorm:"primaryKey;type:varchar(16)"`
+	Email     string    `json:"email" gorm:"type:varchar(100);not null"`
+	OTPHash   string    `json:"otp_hash" gorm:"type:varchar(255);not null"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (SignUpPending) TableName() string {

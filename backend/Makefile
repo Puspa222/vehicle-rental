@@ -63,6 +63,10 @@ migrate-lint:
 	atlas migrate lint \
 		--dir "file://$(MIGRATIONS_DIR)"
 
+migrate-hash:
+	atlas migrate hash \
+		--dir "file://$(MIGRATIONS_DIR)"
+
 clean:
 	rm -rf bin tmp
 	docker system prune -f

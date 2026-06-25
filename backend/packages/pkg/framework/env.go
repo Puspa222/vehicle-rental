@@ -20,9 +20,12 @@ type Env struct {
 	DBPass        string `konf:"DB_PASS"`
 	DBTimeZone    string `konf:"DB_TIMEZONE"`
 
+	MaxMultipartMemory int64 `mapstructure:"MAX_MULTIPART_MEMORY"`
+
 	AccessSecret       string `konf:"ACCESS_SECRET"`
 	RefreshSecret      string `konf:"REFRESH_SECRET"`
 	GoogleMailPassword string `konf:"GOOGLE_MAIL_PASSWORD"`
+	CloudinaryURL      string `konf:"CLOUDINARY_URL"`
 }
 
 var globalEnv = Env{

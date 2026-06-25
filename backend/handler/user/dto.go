@@ -3,7 +3,6 @@ package user
 import "github.com/Puspa222/vehicle-rental/backend/packages/models"
 
 type SignupInitRequest struct {
-	Username string `json:"username" minlength:"5" maxlength:"15" required:"true"`
 	Email    string `json:"email" required:"true"`
 }
 

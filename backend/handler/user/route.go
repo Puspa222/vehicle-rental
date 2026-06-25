@@ -22,12 +22,24 @@ func RegisterRoute(
 	huma.Register(
 		router.API,
 		huma.Operation{
+			OperationID: "signup-init",
+			Method:      "POST",
+			Path:        "/auth/signup/init",
+			Summary:     "Initialize Signup and Send OTP",
+			Tags:        []string{"Authentication"},
+		},
+		route.controller.HandleSignupInit,
+	)
+
+	huma.Register(
+		router.API,
+		huma.Operation{
 			OperationID: "create-user",
 			Method:      "POST",
 			Path:        "/users",
 			Summary:     "Create User",
 			Tags:        []string{"User"},
 		},
-		// route.controller.HandleCreateUser,
+		route.controller.HandleCreateUser,
 	)
 }
