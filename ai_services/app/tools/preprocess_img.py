@@ -2,6 +2,14 @@ import cv2
 import numpy as np
 
 def preprocess_nepal_pan(image_path, output_path="cleaned_pan.png"):
+    """
+    Preprocesses an image of a Nepali PAN card for better text extraction.
+    Args:
+        image_path: The path to the image file
+        output_path: The path to save the preprocessed image
+    Returns:
+        The preprocessed image or None if the image could not be loaded
+    """
     img = cv2.imread(image_path)
     if img is None:
         print(f"Error: Could not load image from {image_path}")
