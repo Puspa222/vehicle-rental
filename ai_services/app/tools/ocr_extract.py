@@ -5,7 +5,6 @@ from langchain.tools import tool
 def extract_nepali_text(image_path):
     """
     Extracts Nepali text from an image using EasyOCR.
-    
     Args:
         image_path: The path to the image file
     Returns:
