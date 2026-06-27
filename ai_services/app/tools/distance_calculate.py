@@ -2,7 +2,7 @@ from math import sin,cos,sqrt,atan2,radians
 @tool
 def distance_calculate(lat1:int,lon1:int,lat2:int,lon2:int)->int:
     """Calculates the distance between two points using the Haversine formula.
-    
+
     Args:
         lat1 (int): Latitude of the first point
         lon1 (int): Longitude of the first point
@@ -23,3 +23,4 @@ def distance_calculate(lat1:int,lon1:int,lat2:int,lon2:int)->int:
     c = 2 * atan2(sqrt(a),sqrt(1 - a))
     distance=R*c
     return distance
+    
