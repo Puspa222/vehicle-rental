@@ -1,30 +1,28 @@
 
 from langchain.tools import tool
 import cv2
-import numpy as np
-import subprocess
-import sys
-import os
-import time
-from smartcrop import smart_crop
+from app.tools.functions.function_ocr import preprocess, smart_crop
+from app.tools.functions.easy_ocr import run_easyocr
 
 
 @tool
-def extract_nepali_text(image_path):
-    img = cv2.imread(image_path)
+def ocr_extract(img_path: str) -> str:
+    """Extracts raw text from a PAN certificate image using EasyOCR with Devanagari + English support.
+
+    Args:
+        img_path (str): Absolute or relative path to the PAN certificate image file.
+
+    Returns:
+        str: Raw extracted text from the image, or an error message string.
+    """
+    img = cv2.imread(img_path)
     if img is None:
-        return "Error: cannot read image"
+        return f"Error: cannot read image at path '{img_path}'"
 
-    H, W    = img.shape[:2]
-    stem    = os.path.splitext(os.path.basename(image_path))[0]
     cropped = smart_crop(img)
-    cH, cW  = cropped.shape[:2]
-    gray      = cv2.cvtColor(cropped, cv2.COLOR_BGR2GRAY)
-    pre_gray  = preprocess(gray, upscale=2)
+    gray = cv2.cvtColor(cropped, cv2.COLOR_BGR2GRAY)
+    pre_gray = preprocess(gray, upscale=2)
     pre_color = cv2.cvtColor(pre_gray, cv2.COLOR_GRAY2BGR)
-    results = {}
-    t0 = time.time()
-    easy_text,score  = run_easyocr(pre_color)
-    results["EasyOCR   (hi + en, Devanagari)"] = (easy_text,score,time.time() - t0)
-    return results
 
+    easy_text, score = run_easyocr(pre_color)
+    return easy_text if easy_text else "Error: no text could be extracted from the image"

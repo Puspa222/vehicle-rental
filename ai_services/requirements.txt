@@ -13,3 +13,8 @@ geopy
 bs4
 requests
 urllib3
+
+#ocr_dependencies
+opencv-python
+easyocr
+numpy
