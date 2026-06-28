@@ -1,12 +1,12 @@
 from langchain.tools import tool
 
 
-# Weightage per system prompt specification
+
 WEIGHTS = {
-    "company_verification_score": 0.30,   # official_company_name vs user_company_name
-    "pan_verification_score": 0.20,        # pan_company_name vs user_company_name
-    "distance_verification_score": 0.30,   # distance between user & official address
-    "name_verification_score": 0.20,       # official vs pan (name + address average)
+    "company_verification_score": 0.30,  
+    "pan_verification_score": 0.20,        
+    "distance_verification_score": 0.30,   
+    "name_verification_score": 0.20,      
 }
 
 VERIFICATION_THRESHOLDS = {
