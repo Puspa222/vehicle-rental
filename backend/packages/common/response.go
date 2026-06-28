@@ -41,6 +41,10 @@ type RequestWithIDPath[T any] struct {
 type Response[T any] struct {
 	Body T `json:"body"`
 }
+type ResponseWithCookie[T any] struct {
+	SetCookie http.Cookie `header:"Set-Cookie"`
+	Body      T           `json:"body"`
+}
 
 type ResponseData[T any] struct {
 	Data T `json:"data"`

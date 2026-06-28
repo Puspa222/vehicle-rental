@@ -5,12 +5,14 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net/http"
 	"net/smtp"
 	"time"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	"github.com/Puspa222/vehicle-rental/backend/service/user"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -100,7 +102,7 @@ func (c *Controller) HandleSignupInit(
 		c.logger.Infoln("error")
 		return nil, common.HandleResponseError(c.logger, err)
 	}
-	signupPendingModel, _ := input.Body.ToModel()
+	signupPendingModel := input.Body.ToModel()
 	otp, err := c.GenerateOtp()
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
@@ -118,34 +120,25 @@ func (c *Controller) HandleSignupInit(
 		return nil, common.HandleResponseError(c.logger, err)
 	}
 	if existingSignupPending == nil {
-		go c.SendEmail(signupPendingModel.Email, otp)
 		err = c.service.CreateSignupPending(ctx, signupPendingModel)
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
+		go c.SendEmail(signupPendingModel.Email, otp)
 		return &common.Response[SignupInitResponse]{
 			Body: SignupInitResponse{
 				Message: "OTP Sent Successfully",
 			},
 		}, nil
 	} else {
-		newOTP, err := c.GenerateOtp()
-		if err != nil {
-			return nil, common.HandleResponseError(c.logger, err)
-		}
-		hashedNewOTP, err := HashPassword(newOTP)
-		if err != nil {
-			c.logger.Error("[user] error: HashOTP ::", err)
-			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
-		}
-		go c.SendEmail(signupPendingModel.Email, newOTP)
-		existingSignupPending.OTPHash = hashedNewOTP
+		existingSignupPending.OTPHash = hashedOTP
 		expiresAt := time.Now().Add(5 * time.Minute)
 		existingSignupPending.ExpiresAt = expiresAt
 		err = c.service.UpdateSignupPending(ctx, existingSignupPending)
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
+		go c.SendEmail(signupPendingModel.Email, otp)
 	}
 	return &common.Response[SignupInitResponse]{
 		Body: SignupInitResponse{
@@ -170,15 +163,17 @@ func (c *Controller) HandleCreateUser(
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+	if signupPending == nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrSignupInitRequestNotFound)
+	}
 	if signupPending.ExpiresAt.Before(time.Now()) {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrOTPExpired)
 	}
 	if !CheckPasswordHash(input.Body.OTP, signupPending.OTPHash) {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidOTP)
 	}
-	go c.service.DeleteSignupPending(ctx, signupPending.ID)
 	userModel.IsVerified = true
-	newUser, err := c.service.CreateUser(ctx, userModel)
+	newUser, err := c.service.CreateUser(ctx, userModel, signupPending.ID)
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
@@ -187,5 +182,93 @@ func (c *Controller) HandleCreateUser(
 			Message: "user Created Successfully",
 			ID:      newUser.ID,
 		},
+	}, nil
+}
+
+func (c *Controller) HandleFindUserByID(
+	ctx context.Context,
+	input *common.RequestWithIDPathOnly,
+) (*common.Response[UserResponse], error) {
+	id := input.ID
+	if id == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+	user, err := c.service.FindUserByID(ctx, id)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	res := UserResponse{}
+	return &common.Response[UserResponse]{
+		Body: utils.SafeDeref(res.FromModel(user)),
+	}, nil
+}
+
+func (c *Controller) HandleLogin(
+	ctx context.Context,
+	input *common.Request[LoginUserRequest],
+) (*common.ResponseWithCookie[LoginUserResponse], error) {
+
+	user, err := c.service.FindUserByEmail(ctx, input.Body.Email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if !CheckPasswordHash(input.Body.Password, user.Password) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
+	}
+
+	accessToken, refreshToken, err := utils.GenerateAccessAndRefreshToken(user.ID, user.Role)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrFailedToGenerateToken)
+	}
+
+	user.RefreshToken = refreshToken
+	err = c.service.UpdateUser(ctx, user)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	cookie := &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Path:     "/",
+		MaxAge:   7 * 24 * 3600,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	}
+
+	res := LoginUserResponse{}
+	respData := res.FromModel(user, accessToken)
+
+	return &common.ResponseWithCookie[LoginUserResponse]{
+		Body:      *respData,
+		SetCookie: *cookie,
+	}, nil
+}
+
+func (c *Controller) HandleLogout(
+	ctx context.Context,
+	input *common.RequestWithIDPathOnly,
+) (*common.ResponseWithCookie[common.MessageOnly], error) { // 👈 Change return type here
+
+	if err := c.service.Logout(ctx, input.ID); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	cookie := http.Cookie{
+		Name:     "refresh_token",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	}
+
+	return &common.ResponseWithCookie[common.MessageOnly]{
+		Body: common.MessageOnly{
+			Message: "Logged out successfully",
+		},
+		SetCookie: cookie,
 	}, nil
 }

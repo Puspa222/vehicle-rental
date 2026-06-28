@@ -7,6 +7,7 @@ require (
 	github.com/getsentry/sentry-go v0.47.0
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-sql-driver/mysql v1.10.0
+	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/jackc/pgx/v5 v5.6.0
 	github.com/matoous/go-nanoid/v2 v2.1.0
 	github.com/nil-go/konf v1.4.0
