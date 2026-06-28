@@ -89,7 +89,7 @@ def summarize_node(state: AgentState) -> AgentState:
             "reasoning": _TOOL_REASONING.get(tool_name, f"Called tool '{tool_name}'."),
             "output":    output_display,
         }
-        new_entries.insert(0, entry)   # keep chronological order
+        new_entries.insert(0, entry)  
         step_number += 1
 
     return {"summary": new_entries}
