@@ -2,8 +2,6 @@ FROM golang:1.25-alpine
 
 WORKDIR /app
 
-RUN apk add --no-cache git
-
 RUN go install github.com/air-verse/air@latest
 
 COPY go.mod go.sum ./
@@ -11,4 +9,8 @@ RUN go mod download
 
 COPY . .
 
-CMD ["air","-c",".air.toml"]
+RUN go build -o main ./cmd/api
+
+EXPOSE 8080
+
+CMD ["air", "-c", ".air.toml"]
