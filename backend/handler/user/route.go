@@ -81,7 +81,7 @@ func RegisterRoute(
 	huma.Register(
 		router.API,
 		huma.Operation{
-			OperationID: "get user by id",
+			OperationID: "get-user-by-id",
 			Method:      http.MethodGet,
 			Path:        "/users/{id}",
 			Summary:     "Get User By ID",

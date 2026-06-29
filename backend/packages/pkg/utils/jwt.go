@@ -61,6 +61,9 @@ func GenerateAccessAndRefreshToken(userID, role string) (accessToken string, ref
 
 func VerifyToken(tokenString string, secret []byte) (*Claims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, domainerror.ErrInvalidToken
+		}
 		return secret, nil
 	})
 	if err != nil || !token.Valid {
