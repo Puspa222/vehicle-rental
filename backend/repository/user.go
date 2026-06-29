@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"errors"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
@@ -89,7 +88,9 @@ func (r *UserRepository) FindUserByID(ctx context.Context, id string) (*models.U
 }
 
 func (r *UserRepository) UpdateUser(ctx context.Context, m *models.User) error {
-	if err := r.db.Save(&m).Error; err != nil {
+	if err := r.db.WithContext(ctx).
+		Where("id = ?", m.ID).
+		Updates(m).Error; err != nil {
 		r.logger.Error("[user] error: UpdateUser:: ", err)
 		return common.HandleDBError(err, domainerror.ErrUser)
 	}
@@ -112,7 +113,7 @@ func (r *UserRepository) CreateSignupPending(ctx context.Context, s *models.Sign
 	return nil
 }
 func (r *UserRepository) UpdateSignupPending(ctx context.Context, s *models.SignUpPending) error {
-	if err := r.db.WithContext(ctx).Save(&s).Error; err != nil {
+	if err := r.db.WithContext(ctx).Save(s).Error; err != nil {
 		r.logger.Error("[user] error: UpdateSignupPending:: ", err)
 		return common.HandleDBError(err, domainerror.ErrUser)
 	}
@@ -129,12 +130,15 @@ func (r *UserRepository) DeleteSignupPending(ctx context.Context, id string) err
 
 func (r *UserRepository) GetSignupPendingRequest(ctx context.Context, email string) (*models.SignUpPending, error) {
 	var s models.SignUpPending
-	if err := r.db.Where("email = ?", email).First(&s).Error; err != nil {
+	if err := r.db.WithContext(ctx).
+		Where("email = ?", email).
+		First(&s).
+		Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, nil
 		}
 		r.logger.Error("[user] error: GetSignupPendingRequest::", err)
-		return nil, errors.New("")
+		return nil, common.HandleDBError(err, domainerror.ErrUser)
 	}
 	return &s, nil
 }
