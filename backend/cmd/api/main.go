@@ -8,6 +8,7 @@ import (
 
 	"github.com/Puspa222/vehicle-rental/backend/database"
 	"github.com/Puspa222/vehicle-rental/backend/handler"
+	"github.com/Puspa222/vehicle-rental/backend/middlewares"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg"
 	"github.com/Puspa222/vehicle-rental/backend/repository"
 	"github.com/Puspa222/vehicle-rental/backend/route"
@@ -24,6 +25,7 @@ func main() {
 			route.NewRouter,
 		),
 
+		middlewares.Module,
 		pkg.Module,
 
 		handler.Module,
