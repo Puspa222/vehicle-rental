@@ -87,9 +87,8 @@ services:
         - apparmor:unconfined
       volumes:
         - ./ai_services:/app
-      # Set the working directory directly to the folder containing 'app'
-      working_dir: /app
-      command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+      working_dir: /app/app            
+      command: uvicorn main:app --host 0.0.0.0 --port 8000  
       networks:
         - rental_network
 

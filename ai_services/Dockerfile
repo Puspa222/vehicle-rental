@@ -6,6 +6,8 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY ./app ./app
+# Copy everything in ai_services into /app
+COPY . .
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "9000"]
+# Run uvicorn pointing to the app directory module
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
