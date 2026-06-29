@@ -48,12 +48,12 @@ func CheckPasswordHash(password, hash string) bool {
 func (c *Controller) SendEmail(email, otp string) error {
 	auth := smtp.PlainAuth(
 		"",
-		"acharya.rajan.raj11@gmail.com",
+		c.env.OTP_Gmail,
 		c.env.GoogleMailPassword,
 		"smtp.gmail.com",
 	)
 	message := []byte(fmt.Sprintf(
-		"From: Sarathi <acharya.rajan.raj11@gmail.com>\r\n"+
+		"From: Sarathi <%s>\r\n"+
 			"To: %s\r\n"+
 			"Subject: Sarathi Verification Code\r\n"+
 			"MIME-Version: 1.0\r\n"+
@@ -62,10 +62,11 @@ func (c *Controller) SendEmail(email, otp string) error {
 			"Hello,\r\n\r\n"+
 			"You requested a verification code for Sarathi.\r\n\r\n"+
 			"Your One-Time Password (OTP) is: %s\r\n\r\n"+
-			"This code will expire in 2 minutes.\r\n\r\n"+
+			"This code will expire in 4 minutes.\r\n\r\n"+
 			"If you did not request this, please ignore this email.\r\n\r\n"+
 			"Regards,\r\n"+
 			"Sarathi Team\r\n",
+		c.env.OTP_Gmail,
 		email,
 		otp,
 	))
@@ -132,7 +133,7 @@ func (c *Controller) HandleSignupInit(
 		}, nil
 	} else {
 		existingSignupPending.OTPHash = hashedOTP
-		expiresAt := time.Now().Add(5 * time.Minute)
+		expiresAt := time.Now().Add(4 * time.Minute)
 		existingSignupPending.ExpiresAt = expiresAt
 		err = c.service.UpdateSignupPending(ctx, existingSignupPending)
 		if err != nil {
@@ -212,7 +213,7 @@ func (c *Controller) HandleLogin(
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
-	if !CheckPasswordHash(input.Body.Password, user.Password) {
+	if user == nil || !CheckPasswordHash(input.Body.Password, user.Password) {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
 	}
 
@@ -248,10 +249,11 @@ func (c *Controller) HandleLogin(
 
 func (c *Controller) HandleLogout(
 	ctx context.Context,
-	input *common.RequestWithIDPathOnly,
-) (*common.ResponseWithCookie[common.MessageOnly], error) { // 👈 Change return type here
+	input *common.EmptyRequest,
+) (*common.ResponseWithCookie[common.MessageOnly], error) {
 
-	if err := c.service.Logout(ctx, input.ID); err != nil {
+	userID := common.GetUserIDFromContext(ctx)
+	if err := c.service.Logout(ctx, userID); err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
 
