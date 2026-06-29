@@ -1,0 +1,99 @@
+version: "3.9"
+
+services:
+  # --- DATABASE ---
+  postgres:
+    image: postgres:16
+    container_name: postgres_db
+    restart: always
+    environment: 
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASS}
+      - POSTGRES_DB=${DB_NAME}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - rental_network
+
+  # --- DATABASE MANAGEMENT GUI ---
+  adminer:
+    image: adminer
+    container_name: adminer
+    restart: always
+    ports:
+      - "${ADMINER_PORT}:8080"
+    depends_on:
+      - postgres
+    networks:
+      - rental_network
+
+  # --- MIGRATIONS ---
+  migrate:
+    image: arigaio/atlas:latest
+    container_name: atlas_migration
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend/database/migrations:/migrations
+    command: >
+      migrate apply
+      --url "postgres://${DB_USER}:${DB_PASS}@postgres:5432/${DB_NAME}?sslmode=disable"
+      --dir "file:///migrations"
+    networks:
+      - rental_network
+
+  # --- GO BACKEND API ---
+  go_backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: go_api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./backend:/app
+    environment:
+      - DB_HOST=postgres
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASS}
+      - DB_NAME=${DB_NAME}
+      - DB_PORT=5432
+    networks:
+      - rental_network
+
+  # --- AI SERVICE (Python/Uvicorn) ---
+  ai_service:
+    build: 
+      context: ./ai_services
+      dockerfile: Dockerfile
+    container_name: vendor_ai_service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    security_opt:
+      - apparmor:unconfined
+    volumes:
+      - ./ai_services:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    networks:
+      - rental_network
+
+volumes:
+  postgres_data:
+
+networks:
+  rental_network:
+    driver: bridge
