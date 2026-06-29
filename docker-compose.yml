@@ -11,7 +11,7 @@ services:
       - POSTGRES_PASSWORD=${DB_PASS}
       - POSTGRES_DB=${DB_NAME}
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -45,7 +45,7 @@ services:
       - ./backend/database/migrations:/migrations
     command: >
       migrate apply
-      --url "postgres://${DB_USER}:${DB_PASS}@postgres:5432/${DB_NAME}?sslmode=disable"
+      --url "postgres://${DB_USER}:${DB_PASS}@postgres:5434${DB_NAME}?sslmode=disable"
       --dir "file:///migrations"
     networks:
       - rental_network
@@ -68,7 +68,7 @@ services:
       - POSTGRES_USER=${DB_USER}
       - POSTGRES_PASSWORD=${DB_PASS}
       - DB_NAME=${DB_NAME}
-      - DB_PORT=5432
+      - DB_PORT=5434
     networks:
       - rental_network
 
