@@ -74,22 +74,24 @@ services:
 
   # --- AI SERVICE (Python/Uvicorn) ---
   ai_service:
-    build: 
-      context: ./ai_services
-      dockerfile: Dockerfile
-    container_name: vendor_ai_service
-    depends_on:
-      postgres:
-        condition: service_healthy
-    ports:
-      - "8000:8000"
-    security_opt:
-      - apparmor:unconfined
-    volumes:
-      - ./ai_services:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
-    networks:
-      - rental_network
+      build:
+        context: ./ai_services
+        dockerfile: Dockerfile
+      container_name: vendor_ai_service
+      depends_on:
+        postgres:
+          condition: service_healthy
+      ports:
+        - "8000:8000"
+      security_opt:
+        - apparmor:unconfined
+      volumes:
+        - ./ai_services:/app
+      # Set the working directory directly to the folder containing 'app'
+      working_dir: /app
+      command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+      networks:
+        - rental_network
 
 volumes:
   postgres_data:
