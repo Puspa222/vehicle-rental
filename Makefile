@@ -42,12 +42,12 @@ migrate-hash: force-permissions
 	docker run --rm --user root -v $(PWD)/$(MIGRATIONS_DIR):/migrations:z arigaio/atlas:latest-alpine migrate hash --dir "file://migrations"
 	
 migrate-apply:
-	atlas migrate apply \
+	docker run --rm --user root -v $(PWD)/$(MIGRATIONS_DIR):/migrations:z arigaio/atlas:latest-alpine migrate apply \
 		--url "$(DB_URL)" \
 		--dir "file://$(MIGRATIONS_DIR)"
 
 migrate-apply-docker:
-	atlas migrate apply \
+	docker run --rm --user root -v $(PWD)/$(MIGRATIONS_DIR):/migrations:z arigaio/atlas:latest-alpine migrate apply \
 		--url "$(DB_URL_DOCKER)" \
 		--dir "file://$(MIGRATIONS_DIR)"
 
