@@ -3,7 +3,7 @@ services:
   # PostgreSQL Database
   # =========================
   postgres:
-    image: postgres:16
+    image: postgres:15
     container_name: postgres_db
     restart: always
 
@@ -72,7 +72,6 @@ services:
   # =========================
   go_backend:
     build:
-      context: ./backend
       dockerfile: Dockerfile
 
     container_name: go_api
