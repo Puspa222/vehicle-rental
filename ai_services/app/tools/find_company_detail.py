@@ -44,36 +44,36 @@ def extract_company_details(html_content: str):
     return companies
 
 @tool
-def search_company(cr_no:int)->list[dict]:
-    """_summary_
+def search_company(cr_no: int) -> list[dict]:
+    """Retrieves official company information from the Nepal Office of Company Registrar (OCR).
 
     Args:
-        cr_no (int): Company registration No 
-
-    Raises:
-        Exception: Cannot fetch data
+        cr_no (int): Company registration number.
 
     Returns:
-        Html text of company details
+        list[dict]: List of company records with keys:
+            nepali_name, english_name, registration_number,
+            registration_date_bs, company_type, address, recent_communication.
+        Returns an empty list if no company is found.
+
+    Raises:
+        Exception: If the OCR website is unreachable or ViewState cannot be fetched.
     """
-    session=requests.Session()
-    url="https://application.ocr.gov.np/faces/CompanyDetails.jsp"
-    response=session.get(url,verify=False)
-    soup=BeautifulSoup(response.content,"html.parser")
-    view_state_tag=soup.find("input",{"name":"javax.faces.ViewState"})
+    session = requests.Session()
+    url = "https://application.ocr.gov.np/faces/CompanyDetails.jsp"
+    response = session.get(url, verify=False)
+    soup = BeautifulSoup(response.content, "html.parser")
+    view_state_tag = soup.find("input", {"name": "javax.faces.ViewState"})
     if not view_state_tag:
-        raise Exception("could not fetch view state")
+        raise Exception("Could not fetch ViewState from OCR website")
     view_state = view_state_tag["value"]
     payload = {
         "j_id_jsp_826405674_6": "j_id_jsp_826405674_6",
         "j_id_jsp_826405674_6:registrationNumber": str(cr_no),
         "j_id_jsp_826405674_6:j_id_jsp_826405674_16": "Search",
-        "javax.faces.ViewState": view_state
+        "javax.faces.ViewState": view_state,
     }
-    result = session.post(
-        url,
-        data=payload,
-        verify=False
-    )
-    return extract_company_details(result.text)
+    result = session.post(url, data=payload, verify=False)
+    companies = extract_company_details(result.text)
+    return companies if companies is not None else []
 
