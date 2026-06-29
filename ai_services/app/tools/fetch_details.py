@@ -24,7 +24,5 @@ def fetch_details(business_owner_id: int) -> dict:
         response = httpx.get(url, timeout=10)
         response.raise_for_status()
         return response.json()
-    except httpx.HTTPStatusError as e:
-        return {"error": f"HTTP error {e.response.status_code}: {e.response.text}"}
-    except httpx.RequestError as e:
-        return {"error": f"Request failed: {str(e)}"}
+    except:
+        return {"error": "Failed to fetch details"}
