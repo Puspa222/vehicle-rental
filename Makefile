@@ -2,7 +2,7 @@ APP_NAME=go_api
 
 # Database Connections
 DB_URL=postgres://postgres:passd@localhost:5434/sarathi?sslmode=disable
-DB_URL_DOCKER=postgres://postgres:passd@postgres:5434/sarathi?sslmode=disable
+DB_URL_DOCKER=postgres://postgres:passd@postgres:5432/sarathi?sslmode=disable
 
 # Corrected paths relative to the Root Directory
 MIGRATIONS_DIR=backend/database/migrations
