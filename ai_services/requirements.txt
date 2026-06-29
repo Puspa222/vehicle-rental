@@ -15,6 +15,6 @@ requests
 urllib3
 
 #ocr_dependencies
-opencv-python-headless
+opencv-python
 easyocr
 numpy
