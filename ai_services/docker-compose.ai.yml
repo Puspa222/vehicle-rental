@@ -1,12 +1,65 @@
-version: "3.9"
-
 services:
-  api:
-    build: .
-    container_name: vendor_ai_service
-    network_mode: "host"
-    security_opt:
-      - apparmor:unconfined
+  # =========================
+  # PostgreSQL Database
+  # =========================
+  postgres:
+    image: postgres:16
+    container_name: postgres_db
+    restart: always
+
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+
+    ports:
+      - "5434:5432"
+
     volumes:
-      - .:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - rental_network
+
+  # =========================
+  # AI Service
+  # =========================
+  ai_service:
+    build:
+      context: ./ai_services
+      dockerfile: Dockerfile
+
+    container_name: vendor_ai_service
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ./ai_services:/app:Z
+
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+
+    networks:
+      - rental_network
+
+volumes:
+  postgres_data:
+
+networks:
+  rental_network:
+    driver: bridge
