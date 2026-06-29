@@ -11,10 +11,10 @@ dev:
 	air -c .air.toml
 
 up:
-	docker compose up --build
+	docker compose -f docker-compose.backend.yml up
 
 down:
-	docker compose down
+	docker compose -f docker-compose.backend.yml down
 
 logs:
 	docker compose logs -f
