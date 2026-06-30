@@ -21,29 +21,6 @@ func NewAuthenticationMiddleware(logger framework.Logger) *AuthenticationMiddlew
 
 type AuthenticationMiddlewareResponse func(ctx huma.Context, next func(huma.Context))
 
-// func (a *AuthenticationMiddleware) HandleAuthentication() AuthenticationMiddlewareResponse {
-// 	return func(ctx huma.Context, next func(huma.Context)) {
-// 		authHeader := ctx.Header("Authorization")
-// 		a.logger.Infoln("Checking Authorization Header...")
-// 		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
-// 			a.logger.Errorf("Missing or invalid token!!!")
-// 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"success": false, "message": "Missing or invalid token"})
-// 			return
-// 		}
-// 		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
-// 		claims, err := utils.VerifyToken(tokenStr, []byte(framework.GetEnv().AccessSecret))
-// 		if err != nil {
-// 			a.logger.Errorf("Invalid or expired token!!!")
-// 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"success": false, "message": "Invalid or expired token"})
-// 			return
-// 		}
-// 		// set userID in context for later use
-// 		ctx.AppendHeader("user_id", claims.UserID)
-// 		ctx.AppendHeader("role", claims.Role)
-// 		next(ctx)
-// 	}
-// }
-
 func (a *AuthenticationMiddleware) HandleAuthentication() AuthenticationMiddlewareResponse {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		authHeader := ctx.Header("Authorization")
