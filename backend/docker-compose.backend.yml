@@ -86,12 +86,8 @@ services:
     volumes:
       - .:/app:Z
 
-    environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: ${DB_USER}
-      DB_PASS: ${DB_PASS}
-      DB_NAME: ${DB_NAME}
+    env_file:
+      - .env
 
     networks:
       - rental_network
