@@ -5,22 +5,23 @@ import (
 )
 
 type CommonMiddleware struct {
-	// casbinMiddleware         *CasbinMiddleware
+	authorizationMiddleware  *AuthorizationMiddleware
 	authenticationMiddleware *AuthenticationMiddleware
 }
 
 func NewCommonMiddleware(
-	// casbinMiddleware *CasbinMiddleware,
+	authorizationMiddleware *AuthorizationMiddleware,
 	authenticationMiddleware *AuthenticationMiddleware,
 ) *CommonMiddleware {
 	return &CommonMiddleware{
-		// casbinMiddleware,
+		authorizationMiddleware,
 		authenticationMiddleware,
 	}
 }
 
-func (c *CommonMiddleware) GetProtectedMiddleware(resourceNames ...string) huma.Middlewares {
+func (c *CommonMiddleware) GetProtectedMiddleware() huma.Middlewares {
 	return huma.Middlewares{
 		c.authenticationMiddleware.HandleAuthentication(),
+		c.authorizationMiddleware.HandleAuthorization(),
 	}
 }

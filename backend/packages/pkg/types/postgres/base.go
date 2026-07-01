@@ -14,7 +14,7 @@ type ModelBaseWithStringID struct {
 }
 
 type ModelBaseWithOutDeletedAt struct {
-	ID        uint      `json:"id" gorm:"primaryKey"`
+	ID        string    `json:"id" gorm:"primaryKey;type:varchar(16)"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
