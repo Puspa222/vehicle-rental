@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	"github.com/danielgtaylor/huma/v2"
@@ -23,7 +24,7 @@ type AuthenticationMiddlewareResponse func(ctx huma.Context, next func(huma.Cont
 
 func (a *AuthenticationMiddleware) HandleAuthentication() AuthenticationMiddlewareResponse {
 	return func(ctx huma.Context, next func(huma.Context)) {
-		authHeader := ctx.Header("Authorization")
+		authHeader := ctx.Header(common.AuthorizationHeader)
 		a.logger.Infoln("Checking Authorization Header...")
 
 		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
@@ -54,8 +55,8 @@ func (a *AuthenticationMiddleware) HandleAuthentication() AuthenticationMiddlewa
 			return
 		}
 		if claims != nil {
-			ctx = huma.WithValue(ctx, "user_id", claims.UserID)
-			ctx = huma.WithValue(ctx, "role", claims.Role)
+			ctx = huma.WithValue(ctx, common.UserID, claims.UserID)
+			ctx = huma.WithValue(ctx, common.Role, claims.Role)
 		}
 		next(ctx)
 	}
