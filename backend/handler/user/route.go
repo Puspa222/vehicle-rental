@@ -58,7 +58,7 @@ func RegisterRoute(
 		huma.Operation{
 			OperationID: "logout",
 			Method:      http.MethodPost,
-			Path:        "/logout/{id}",
+			Path:        "/logout",
 			Summary:     "Logout",
 			Tags:        []string{"Authentication"},
 			Middlewares: commonUsedMiddlewares,

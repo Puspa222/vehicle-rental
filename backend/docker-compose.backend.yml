@@ -3,7 +3,7 @@ services:
   # PostgreSQL Database
   # =========================
   postgres:
-    image: postgres:15
+    image: postgres:16
     container_name: postgres_db
     restart: always
 
@@ -57,7 +57,7 @@ services:
         condition: service_healthy
 
     volumes:
-      - ./backend/database/migrations:/migrations:Z
+      - ./database/migrations:/migrations:Z
 
     command: >
       migrate apply
@@ -84,14 +84,10 @@ services:
       - "8080:8080"
 
     volumes:
-      - ./backend:/app:Z
+      - .:/app:Z
 
-    environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: ${DB_USER}
-      DB_PASS: ${DB_PASS}
-      DB_NAME: ${DB_NAME}
+    env_file:
+      - .env
 
     networks:
       - rental_network

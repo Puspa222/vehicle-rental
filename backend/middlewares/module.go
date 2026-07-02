@@ -7,5 +7,6 @@ var Module = fx.Module(
 	fx.Options(
 		fx.Provide(NewAuthenticationMiddleware),
 		fx.Provide(NewCommonMiddleware),
+		fx.Provide(NewAuthorizationMiddleware),
 	),
 )

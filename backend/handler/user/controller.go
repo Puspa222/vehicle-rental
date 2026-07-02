@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"crypto/rand"
+	"crypto/tls"
 	"encoding/hex"
 	"fmt"
 	"net/http"
@@ -46,12 +47,17 @@ func CheckPasswordHash(password, hash string) bool {
 }
 
 func (c *Controller) SendEmail(email, otp string) error {
+	host := "smtp.gmail.com"
+	port := "465" // 💡 Implicit TLS Port
+	address := host + ":" + port
+
 	auth := smtp.PlainAuth(
 		"",
 		c.env.OTP_Gmail,
 		c.env.GoogleMailPassword,
-		"smtp.gmail.com",
+		host,
 	)
+
 	message := []byte(fmt.Sprintf(
 		"From: Sarathi <%s>\r\n"+
 			"To: %s\r\n"+
@@ -71,17 +77,63 @@ func (c *Controller) SendEmail(email, otp string) error {
 		otp,
 	))
 
-	err := smtp.SendMail(
-		"smtp.gmail.com:587",
-		auth,
-		"acharya.rajan.raj11@gmail.com",
-		[]string{email},
-		message,
-	)
+	tlsConfig := &tls.Config{
+		InsecureSkipVerify: false,
+		ServerName:         host,
+	}
+
+	conn, err := tls.Dial("tcp", address, tlsConfig)
 	if err != nil {
-		c.logger.Error("[user] error: SendEmail ::", err)
+		c.logger.Error("[user] TLS Dial error: ", err)
 		return domainerror.ErrInternal
 	}
+	defer conn.Close()
+
+	// Wrap connection in an SMTP client
+	client, err := smtp.NewClient(conn, host)
+	if err != nil {
+		c.logger.Error("[user] SMTP Client error: ", err)
+		return domainerror.ErrInternal
+	}
+	defer client.Quit()
+
+	// Authenticate safely over TLS
+	if err = client.Auth(auth); err != nil {
+		c.logger.Error("[user] SMTP Auth error: ", err)
+		return domainerror.ErrInternal
+	}
+
+	// Set envelope sender
+	if err = client.Mail(c.env.OTP_Gmail); err != nil {
+		c.logger.Error("[user] SMTP Mail From error: ", err)
+		return domainerror.ErrInternal
+	}
+
+	// Set recipient
+	if err = client.Rcpt(email); err != nil {
+		c.logger.Error("[user] SMTP Recipient error: ", err)
+		return domainerror.ErrInternal
+	}
+
+	// Write stream data
+	w, err := client.Data()
+	if err != nil {
+		c.logger.Error("[user] SMTP Data command error: ", err)
+		return domainerror.ErrInternal
+	}
+
+	_, err = w.Write(message)
+	if err != nil {
+		c.logger.Error("[user] SMTP Write error: ", err)
+		return domainerror.ErrInternal
+	}
+
+	err = w.Close()
+	if err != nil {
+		c.logger.Error("[user] SMTP Close error: ", err)
+		return domainerror.ErrInternal
+	}
+
 	return nil
 }
 
