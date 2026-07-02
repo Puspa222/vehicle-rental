@@ -4,72 +4,68 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  Alert,
   ScrollView,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 
-type CreateUserRequest = {
-  email: string;
-  full_name: string;
-  otp: string;
-  password: string;
-};
+import { createUser, sendOTP } from "../lib/api";
 
-export default function SignUpScreen() {
-  const [form, setForm] = useState<CreateUserRequest>({
-    email: "",
-    full_name: "",
-    otp: "",
-    password: "",
-  });
+export default function SignupScreen() {
+  const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
 
+  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const updateField = (
-    key: keyof CreateUserRequest,
-    value: string
-  ) => {
-    setForm((prev) => ({
-      ...prev,
-      [key]: value,
-    }));
-  };
-
-  const handleSignup = async () => {
-    if (
-      !form.email ||
-      !form.full_name ||
-      !form.otp ||
-      !form.password
-    ) {
-      Alert.alert("Validation", "Please fill all fields.");
+  const handleSendOTP = async () => {
+    if (!email || !fullName) {
+      Alert.alert("Validation", "Enter your name and email.");
       return;
     }
 
     try {
       setLoading(true);
 
-      // Replace with your backend URL
-      const response = await fetch(
-        "http://YOUR_API_URL/auth/signup",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(form),
-        }
+      await sendOTP(email);
+
+      setOtpSent(true);
+
+      Alert.alert(
+        "Success",
+        "OTP has been sent to your email."
       );
+    } catch (e: any) {
+      Alert.alert("Error", e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      const data = await response.json();
+  const handleSignup = async () => {
+    if (!otp || !password) {
+      Alert.alert("Validation", "Enter OTP and password.");
+      return;
+    }
 
-      if (!response.ok) {
-        throw new Error(data.message || "Signup failed");
-      }
+    try {
+      setLoading(true);
 
-      Alert.alert("Success", "Account created successfully!");
-    } catch (error: any) {
-      Alert.alert("Error", error.message);
+      await createUser({
+        email,
+        full_name: fullName,
+        otp,
+        password,
+      });
+
+      Alert.alert(
+        "Success",
+        "Account created successfully!"
+      );
+    } catch (e: any) {
+      Alert.alert("Signup Failed", e.message);
     } finally {
       setLoading(false);
     }
@@ -84,52 +80,84 @@ export default function SignUpScreen() {
         padding: 24,
       }}
     >
-      <Text className="text-3xl font-bold text-center mb-8">
+      <Text className="text-3xl font-bold text-center mb-10">
         Create Account
       </Text>
 
       <TextInput
         placeholder="Full Name"
-        value={form.full_name}
-        onChangeText={(text) => updateField("full_name", text)}
+        value={fullName}
+        onChangeText={setFullName}
+        editable={!otpSent}
         className="border border-gray-300 rounded-xl p-4 mb-4"
       />
 
       <TextInput
         placeholder="Email"
+        value={email}
+        onChangeText={setEmail}
+        editable={!otpSent}
         keyboardType="email-address"
         autoCapitalize="none"
-        value={form.email}
-        onChangeText={(text) => updateField("email", text)}
-        className="border border-gray-300 rounded-xl p-4 mb-4"
-      />
-
-      <TextInput
-        placeholder="OTP"
-        keyboardType="number-pad"
-        value={form.otp}
-        onChangeText={(text) => updateField("otp", text)}
-        className="border border-gray-300 rounded-xl p-4 mb-4"
-      />
-
-      <TextInput
-        placeholder="Password"
-        secureTextEntry
-        value={form.password}
-        onChangeText={(text) => updateField("password", text)}
         className="border border-gray-300 rounded-xl p-4 mb-6"
       />
 
-      <TouchableOpacity
-        disabled={loading}
-        onPress={handleSignup}
-        className="bg-blue-600 rounded-xl p-4"
-      >
-        <Text className="text-white text-center font-semibold text-lg">
-          {loading ? "Creating..." : "Sign Up"}
-        </Text>
-      </TouchableOpacity>
+      {!otpSent ? (
+        <TouchableOpacity
+          onPress={handleSendOTP}
+          disabled={loading}
+          className="bg-blue-600 rounded-xl p-4"
+        >
+          {loading ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text className="text-white text-center font-semibold">
+              Send OTP
+            </Text>
+          )}
+        </TouchableOpacity>
+      ) : (
+        <>
+          <TextInput
+            placeholder="OTP"
+            value={otp}
+            onChangeText={setOtp}
+            keyboardType="number-pad"
+            className="border border-gray-300 rounded-xl p-4 mb-4 mt-2"
+          />
+
+          <TextInput
+            placeholder="Password"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            className="border border-gray-300 rounded-xl p-4 mb-6"
+          />
+
+          <TouchableOpacity
+            onPress={handleSignup}
+            disabled={loading}
+            className="bg-green-600 rounded-xl p-4"
+          >
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-center font-semibold">
+                Create Account
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="mt-4"
+            onPress={handleSendOTP}
+          >
+            <Text className="text-center text-blue-600">
+              Resend OTP
+            </Text>
+          </TouchableOpacity>
+        </>
+      )}
     </ScrollView>
   );
 }
-
