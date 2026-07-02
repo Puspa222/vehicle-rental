@@ -17,7 +17,7 @@ export default function Home() {
       <StatusBar barStyle="dark-content" backgroundColor="#f8fafc" />
 
       <SafeAreaView className="flex-1 ">
-        <ScrollView 
+        <ScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between' }}
           showsVerticalScrollIndicator={false}
           className="px-6"
@@ -27,19 +27,19 @@ export default function Home() {
             <Text className="text-xl font-semibold uppercase tracking-widest text-slate-700 mb-3">
               Welcome to,
             </Text>
-            
-       {/* Logo Container with aspect ratio */}
-<View className="items-center justify-center mb-4" style={{ width: 450, height: 200 }}>
-  <Image
-    source={require("../assets/logo.png")}
-    resizeMode="contain"
-    style={{ 
-      width: '100%', 
-      height: '100%',
-      aspectRatio: 6, // Adjust based on your logo (width/height ratio)
-    }}
-  />
-</View>
+
+            {/* Logo Container with aspect ratio */}
+            <View className="items-center justify-center mb-4" style={{ width: 450, height: 200 }}>
+              <Image
+                source={require("../assets/logo.png")}
+                resizeMode="contain"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  aspectRatio: 6, // Adjust based on your logo (width/height ratio)
+                }}
+              />
+            </View>
             <Text className="text-center text-sm font-medium text-slate-600 max-w-[240px] leading-relaxed">
               Rent your favorite ride anywhere, anytime.
             </Text>
