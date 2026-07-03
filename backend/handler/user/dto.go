@@ -79,3 +79,11 @@ func (c *LoginUserResponse) FromModel(user *models.User, token string) *LoginUse
 		UserResponse: *userResp.FromModel(user),
 	}
 }
+
+type RefreshTokenRequest struct {
+	RefreshToken string `cookie:"refresh_token"`
+}
+
+type RefreshAccessTokenResponse struct {
+	AccessToken string `json:"access_token"`
+}
