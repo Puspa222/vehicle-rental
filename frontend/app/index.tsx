@@ -1,4 +1,6 @@
+import * as SecureStore from 'expo-secure-store';
 import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import {
   Image,
   Text,
@@ -6,11 +8,42 @@ import {
   View,
   StatusBar,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import "../global.css";
 
 export default function Home() {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    checkAuthStatus();
+  }, []);
+
+  const checkAuthStatus = async () => {
+    try {
+      const token = await SecureStore.getItemAsync('accessToken');
+      
+      if (token) {
+        // Token exists, redirect to main app
+        router.replace("/(tabs)/home");
+      }
+    } catch (error) {
+      console.error("Error checking authentication:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Show loading indicator while checking auth
+  if (isLoading) {
+    return (
+      <SafeAreaView className="flex-1 justify-center items-center bg-slate-50">
+        <ActivityIndicator size="large" color="#2563eb" />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <>
       {/* Light modern status bar seamlessly blending into the slate background */}

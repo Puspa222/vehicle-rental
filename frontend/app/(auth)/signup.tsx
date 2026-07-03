@@ -115,7 +115,7 @@ export default function SignupScreen() {
 
       // Show alert, but also forcefully push route change to prevent callback locking
       Alert.alert("Success", "Your Sarthi account has been safely registered!");
-      router.replace("/(tabs)/home");
+      router.replace("/(auth)/login");
     } catch (e: any) {
       Alert.alert("Signup Failed", e.message || "Could not complete account creation");
     } finally {

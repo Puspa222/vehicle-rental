@@ -14,6 +14,7 @@ import {
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loginUser } from "../lib/api";
+import * as SecureStore from 'expo-secure-store';
 
 const { width } = Dimensions.get('window');
 
@@ -25,29 +26,30 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async () => {
-    if (!email.trim() || !password) {
-      Alert.alert("Validation", "Please enter both your email and password.");
-      return;
-    }
+const handleLogin = async () => {
+  if (!email.trim() || !password) {
+    Alert.alert("Validation", "Please enter both your email and password.");
+    return;
+  }
 
-    try {
-      setLoading(true);
-      
-      const response = await loginUser({
-        email: email.trim().toLowerCase(),
-        password: password,
-      });
+  try {
+    setLoading(true);
 
-      // You can process and store response.access_token using SecureStore here later
-      
-      router.replace("/(tabs)/home");
-    } catch (e: any) {
-      Alert.alert("Login Failed", e.message || "Invalid credentials. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
+    const response = await loginUser({
+      email: email.trim().toLowerCase(),
+      password: password,
+    });
+
+    // Store token
+    // await SecureStore.setItemAsync('accessToken', response.access_token);
+    
+    router.push("/(tabs)/home");
+  } catch (e: any) {
+    Alert.alert("Login Failed", e.message || "Invalid credentials. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
@@ -76,7 +78,7 @@ export default function LoginScreen() {
             <Image
               source={require("../../assets/logo.png")}
               resizeMode="contain"
-              style={{ 
+              style={{
                 width: width * 0.8,
                 height: width * 0.4,
                 maxWidth: 260,
@@ -94,7 +96,7 @@ export default function LoginScreen() {
 
           {/* Login Form Box Card */}
           <View className="bg-white rounded-[32px] p-6 shadow-sm border border-slate-200/60 gap-4">
-            
+
             <View>
               <Text className="text-xs font-semibold text-slate-500 mb-1.5 ml-1">Email Address</Text>
               <TextInput
