@@ -1,122 +1,141 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import React, { useState } from 'react';
+import { Sidebar }         from './components/Sidebar/Sidebar';
+import { Header }          from './components/Header/Header';
+import { DashboardView }   from './features/dashboard/components/DashboardView';
+import { BusinessesView }  from './features/Businesses/components/BusinessesView';
+import { UsersView }       from './features/users/components/UsersView';
+import { ReportsView }     from './features/reports/components/ReportsView';
+import { Modal }           from './components/ui/Modal';
+import { useAdminData }    from './hooks/useAdminData';
+import type { NavTab, BusinessOwner } from './types';
+import { Check, X, FileText } from 'lucide-react';
 
-function App() {
-  const [count, setCount] = useState(0)
+// ─────────────────────────────────────────────────────────────────────────────
+// App — layout shell only.
+// All data / actions come from useAdminData hook.
+// Views are dumb components that receive data and callbacks as props.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const App: React.FC = () => {
+  const [activeTab,  setActiveTab]  = useState<NavTab>('dashboard');
+  const [collapsed,  setCollapsed]  = useState(false);
+  const [reviewing,  setReviewing]  = useState<BusinessOwner | null>(null);
+
+  const {
+    businesses,
+    users,
+    stats,
+    pendingBusinesses,
+    approveBusiness,
+    rejectBusiness,
+    toggleUserStatus,
+  } = useAdminData();
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app-layout">
+      <Sidebar
+        activeTab={activeTab}
+        collapsed={collapsed}
+        onNavigate={setActiveTab}
+        onToggleCollapse={() => setCollapsed(c => !c)}
+      />
 
-      <div className="ticks"></div>
+      <div className="main-panel">
+        <Header
+          activeTab={activeTab}
+          pendingCount={stats.pendingApprovals}
+          onLogout={() => alert('Signing out…')}
+        />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        <main className="content-area">
+          {activeTab === 'dashboard' && (
+            <DashboardView
+              stats={stats}
+              pendingBusinesses={pendingBusinesses}
+              onViewBusiness={setReviewing}
+              onApprove={approveBusiness}
+              onReject={rejectBusiness}
+            />
+          )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
-}
+          {activeTab === 'businesses' && (
+            <BusinessesView
+              businesses={businesses}
+              onApprove={approveBusiness}
+              onReject={rejectBusiness}
+            />
+          )}
 
-export default App
+          {activeTab === 'users' && (
+            <UsersView
+              users={users}
+              onToggleStatus={toggleUserStatus}
+            />
+          )}
+
+          {activeTab === 'reports' && <ReportsView />}
+        </main>
+      </div>
+
+      {/* ── Quick-review modal (opened from Dashboard) ─────────────────── */}
+      {reviewing && (
+        <Modal title="Review Registration" onClose={() => setReviewing(null)}>
+          <div className="modal-body">
+            <div className="modal-body__head">
+              <div>
+                <h3 className="modal-body__biz-name">{reviewing.businessName}</h3>
+                <p className="text-muted text-sm">Submitted by {reviewing.name}</p>
+              </div>
+            </div>
+
+            <div className="info-grid">
+              <div className="info-item">
+                <span className="info-item__label">Registration No.</span>
+                <span className="info-item__value">{reviewing.registrationNumber}</span>
+              </div>
+              <div className="info-item">
+                <span className="info-item__label">Fleet Size</span>
+                <span className="info-item__value">{reviewing.fleetSize} Vehicles</span>
+              </div>
+              <div className="info-item">
+                <span className="info-item__label">Email</span>
+                <span className="info-item__value">{reviewing.email}</span>
+              </div>
+              <div className="info-item">
+                <span className="info-item__label">Phone</span>
+                <span className="info-item__value">{reviewing.phone}</span>
+              </div>
+            </div>
+
+            <div className="doc-card">
+              <div className="doc-card__info">
+                <FileText size={22} className="doc-card__file-icon" />
+                <div>
+                  <p className="fw-500 text-sm">{reviewing.documentName}</p>
+                  <p className="text-muted text-xs">PDF · 2.4 MB</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="modal-body__actions">
+              <button
+                className="btn btn--success btn--full"
+                onClick={() => { approveBusiness(reviewing.id); setReviewing(null); }}
+              >
+                <Check size={15} /> Approve Account
+              </button>
+              <button
+                className="btn btn--danger btn--full"
+                onClick={() => { rejectBusiness(reviewing.id); setReviewing(null); }}
+              >
+                <X size={15} /> Reject
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+export default App;
