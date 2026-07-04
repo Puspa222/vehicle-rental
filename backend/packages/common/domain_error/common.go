@@ -1,7 +1,12 @@
 package domainerror
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/errorz"
+)
 
 var (
-	ErrInternal = errors.New("internal server error")
+	ErrInternal     = errors.New("internal server error")
+	ErrInvalidInput = errorz.ErrBadRequest.Wrap("input is invalid")
 )
