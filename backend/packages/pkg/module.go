@@ -1,6 +1,7 @@
 package pkg
 
 import (
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/infrastructure"
 	"go.uber.org/fx"
@@ -10,4 +11,5 @@ var Module = fx.Module(
 	"pkg",
 	framework.Module,
 	infrastructure.Module,
+	common.Module,
 )

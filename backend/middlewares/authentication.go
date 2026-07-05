@@ -58,6 +58,8 @@ func (a *AuthenticationMiddleware) HandleAuthentication() AuthenticationMiddlewa
 			ctx = huma.WithValue(ctx, common.UserID, claims.UserID)
 			ctx = huma.WithValue(ctx, common.Role, claims.Role)
 		}
+		a.logger.Infoln("user_id = ", claims.UserID)
+		a.logger.Infoln("user role = ", claims.Role)
 		next(ctx)
 	}
 }

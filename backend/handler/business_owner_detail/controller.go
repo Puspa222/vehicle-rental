@@ -9,66 +9,77 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/infrastructure"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_owner_detail"
+	"github.com/Puspa222/vehicle-rental/backend/service/user"
 )
 
 type Controller struct {
-	logger     framework.Logger
-	service    *business_owner_detail.Service
-	cloudinary *infrastructure.Cloudinary
+	logger      framework.Logger
+	service     *business_owner_detail.Service
+	cloudinary  *infrastructure.Cloudinary
+	userService *user.Service
 }
 
 func NewController(
 	logger framework.Logger,
 	service *business_owner_detail.Service,
 	cloudinary *infrastructure.Cloudinary,
+	userService *user.Service,
 ) *Controller {
 	return &Controller{
-		logger:     logger,
-		service:    service,
-		cloudinary: cloudinary,
+		logger:      logger,
+		service:     service,
+		cloudinary:  cloudinary,
+		userService: userService,
 	}
 }
 
 func (c *Controller) HandleCreateBusinessOwnerDetails(
 	ctx context.Context,
 	input *common.MultipartRequest[BusinessOwnerDetailCreateDTO],
-) (*common.Response[common.MessageOnlyWithID], error) {
+) (*common.Response[BusinessOwnerDetailDTO], error) {
 
 	userID := common.GetUserIDFromContext(ctx)
 	if userID == "" {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
 	}
+	user, err := c.userService.FindUserByID(ctx, userID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if user.Role != framework.RoleBusinessOwner {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUnauthorized)
+	}
 
-	// 1. Convert DTO to Model base
+	// // 1. Convert DTO to Model base
 	businessOwnerModel := input.Body.ToModel(userID)
 
-	// 2. Extract and Upload Citizenship Front Image
-	frontFile, err := input.GetFile("citizenship_front")
-	if err != nil {
-		c.logger.Error("[business_owner_detail] Front citizenship file missing: ", err)
-		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
-	}
-	defer frontFile.Close()
+	// // 2. Extract and Upload Citizenship Front Image
+	// frontFile, err := input.GetFile("citizenship_front")
+	// if err != nil {
+	// 	c.logger.Error("[business_owner_detail] Front citizenship file missing: ", err)
+	// 	return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
+	// }
+	// defer frontFile.Close()
 
-	frontUpload, err := c.cloudinary.UploadStream(ctx, frontFile)
-	if err != nil {
-		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
-	}
-	businessOwnerModel.CitizenshipFront = frontUpload.SecureURL
+	// frontUpload, err := c.cloudinary.UploadStream(ctx, frontFile)
+	// if err != nil {
+	// 	return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	// }
+	// businessOwnerModel.CitizenshipFront = frontUpload.SecureURL
 
-	// 3. Extract and Upload Citizenship Back Image
-	backFile, err := input.GetFile("citizenship_back")
-	if err != nil {
-		c.logger.Error("[business_owner_detail] Back citizenship file missing: ", err)
-		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
-	}
-	defer backFile.Close()
+	// // 3. Extract and Upload Citizenship Back Image
+	// backFile, err := input.GetFile("citizenship_back")
+	// if err != nil {
+	// 	c.logger.Error("[business_owner_detail] Back citizenship file missing: ", err)
+	// 	return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
+	// }
+	// defer backFile.Close()
 
-	backUpload, err := c.cloudinary.UploadStream(ctx, backFile)
-	if err != nil {
-		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
-	}
-	businessOwnerModel.CitizenshipBack = backUpload.SecureURL
+	// backUpload, err := c.cloudinary.UploadStream(ctx, backFile)
+	// if err != nil {
+	// 	return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	// }
+	// businessOwnerModel.CitizenshipBack = backUpload.SecureURL
 
 	// 4. Save Record via Service Layer
 	newDetails, err := c.service.CreateBusinessOwnerDetail(ctx, businessOwnerModel)
@@ -76,11 +87,9 @@ func (c *Controller) HandleCreateBusinessOwnerDetails(
 		return nil, common.HandleResponseError(c.logger, err)
 	}
 
-	return &common.Response[common.MessageOnlyWithID]{
-		Body: common.MessageOnlyWithID{
-			Message: "Business Owner Details Formed Successfully",
-			ID:      newDetails.ID,
-		},
+	res := BusinessOwnerDetailDTO{}
+	return &common.Response[BusinessOwnerDetailDTO]{
+		Body: utils.SafeDeref(res.FromModel(newDetails)),
 	}, nil
 }
 
@@ -105,7 +114,7 @@ func (c *Controller) HandleFindBusinessOwnerDetails(
 	}, nil
 }
 
-func (c *Controller) HandleFindBusinessOwnerDetailsByID(
+func (c *Controller) HandleFindBusinessOwnerDetailsByUserID(
 	ctx context.Context,
 	input *common.RequestWithIDPathOnly,
 ) (*common.Response[BusinessOwnerDetailDTO], error) {
@@ -148,21 +157,21 @@ func (c *Controller) HandleUpdateBusinessOwnerDetails(
 	existingDetail.ContactNumber1 = input.Body.ContactNumber1
 	existingDetail.ContactNumber2 = input.Body.ContactNumber2
 
-	if frontFile, err := input.GetFile("citizenship_front"); err == nil {
-		defer frontFile.Close()
-		frontUpload, err := c.cloudinary.UploadStream(ctx, frontFile)
-		if err == nil {
-			existingDetail.CitizenshipFront = frontUpload.SecureURL
-		}
-	}
+	// if frontFile, err := input.GetFile("citizenship_front"); err == nil {
+	// 	defer frontFile.Close()
+	// 	frontUpload, err := c.cloudinary.UploadStream(ctx, frontFile)
+	// 	if err == nil {
+	// 		existingDetail.CitizenshipFront = frontUpload.SecureURL
+	// 	}
+	// }
 
-	if backFile, err := input.GetFile("citizenship_back"); err == nil {
-		defer backFile.Close()
-		backUpload, err := c.cloudinary.UploadStream(ctx, backFile)
-		if err == nil {
-			existingDetail.CitizenshipBack = backUpload.SecureURL
-		}
-	}
+	// if backFile, err := input.GetFile("citizenship_back"); err == nil {
+	// 	defer backFile.Close()
+	// 	backUpload, err := c.cloudinary.UploadStream(ctx, backFile)
+	// 	if err == nil {
+	// 		existingDetail.CitizenshipBack = backUpload.SecureURL
+	// 	}
+	// }
 
 	updatedDetail, err := c.service.UpdateBusinessOwnerDetail(ctx, existingDetail)
 	if err != nil {

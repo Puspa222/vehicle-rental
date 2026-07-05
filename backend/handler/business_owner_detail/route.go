@@ -28,6 +28,7 @@ func RegisterRoute(
 	r *Route,
 ) {
 	protectedMiddlewares := r.commonMiddleware.GetProtectedMiddleware()
+	tags := []string{"Business Owner Details"}
 
 	huma.Register(
 		router.API,
@@ -37,7 +38,7 @@ func RegisterRoute(
 			Path:        "/business-owners/details",
 			Summary:     "Create Business Owner Profile Details",
 			Description: "Uploads citizenship front/back images and sets profile information.",
-			Tags:        []string{"Business Owner Details"},
+			Tags:        tags,
 			Middlewares: protectedMiddlewares,
 		},
 		r.controller.HandleCreateBusinessOwnerDetails,
@@ -50,7 +51,7 @@ func RegisterRoute(
 			Method:      http.MethodGet,
 			Path:        "/business-owners/details/me",
 			Summary:     "Get Current Business Owner Profile Details",
-			Tags:        []string{"Business Owner Details"},
+			Tags:        tags,
 			Middlewares: protectedMiddlewares,
 		},
 		r.controller.HandleFindBusinessOwnerDetails,
@@ -59,14 +60,14 @@ func RegisterRoute(
 	huma.Register(
 		router.API,
 		huma.Operation{
-			OperationID: "get-business-owner-details-by-id",
+			OperationID: "get-business-owner-details-by-user-id",
 			Method:      http.MethodGet,
 			Path:        "/business-owners/details/{id}",
-			Summary:     "Get Current Business Owner Profile Details",
-			Tags:        []string{"Business Owner Details"},
+			Summary:     "Get Business Owner Details By User ID",
+			Tags:        tags,
 			Middlewares: protectedMiddlewares,
 		},
-		r.controller.HandleFindBusinessOwnerDetailsByID,
+		r.controller.HandleFindBusinessOwnerDetailsByUserID,
 	)
 
 	huma.Register(
@@ -77,7 +78,7 @@ func RegisterRoute(
 			Path:        "/business-owners/details",
 			Summary:     "Update Business Owner Profile Details",
 			Description: "Updates profile values and allows replacing citizenship files optionally.",
-			Tags:        []string{"Business Owner Details"},
+			Tags:        tags,
 			Middlewares: protectedMiddlewares,
 		},
 		r.controller.HandleUpdateBusinessOwnerDetails,

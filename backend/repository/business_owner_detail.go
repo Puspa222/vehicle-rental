@@ -51,18 +51,24 @@ func (r *BusinessOwnerDetailRepository) Transaction(ctx context.Context, fn func
 }
 
 func (r *BusinessOwnerDetailRepository) CreateBusinessOwnerDetail(ctx context.Context, businessOwner *models.BusinessOwnerDetail) (*models.BusinessOwnerDetail, error) {
-	if err := r.db.WithContext(ctx).Create(businessOwner).Error; err != nil {
+	if err := r.db.
+		WithContext(ctx).
+		Create(businessOwner).
+		Error; err != nil {
 		r.logger.Error("[business_owner_detail] error: CreateBusinessOwnerDetail::", err)
-		return nil, common.HandleDBError(err, domainerror.ErrUser)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessOwnerDetail)
 	}
 	return businessOwner, nil
 }
 
 func (r *BusinessOwnerDetailRepository) FindBusinessOwnerDetailByUserID(ctx context.Context, userID string) (*models.BusinessOwnerDetail, error) {
 	var businessOwner models.BusinessOwnerDetail
-	if err := r.db.WithContext(ctx).Where("user_id = ?", userID).First(&businessOwner).Error; err != nil {
-		r.logger.Error("[business_owner_detail] error: FindBusinessOwnerDetailsByUserID::", err)
-		return nil, common.HandleDBError(err, domainerror.ErrUser)
+	if err := r.db.
+		WithContext(ctx).
+		Where("user_id = ?", userID).
+		First(&businessOwner).Error; err != nil {
+		r.logger.Error("[business_owner_detail] error: FindBusinessOwnerDetailByUserID::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessOwnerDetail)
 	}
 	return &businessOwner, nil
 }
@@ -70,10 +76,11 @@ func (r *BusinessOwnerDetailRepository) FindBusinessOwnerDetailByUserID(ctx cont
 func (r *BusinessOwnerDetailRepository) UpdateBusinessOwnerDetail(ctx context.Context, businessOwner *models.BusinessOwnerDetail) (*models.BusinessOwnerDetail, error) {
 	if err := r.db.
 		WithContext(ctx).
-		Save(businessOwner).
+		Where("id = ?", businessOwner.ID).
+		Updates(businessOwner).
 		Error; err != nil {
-		r.logger.Error("[business_owner_detail] error: UpdateBusinessOwnerDetails::", err)
-		return nil, common.HandleDBError(err, domainerror.ErrUser)
+		r.logger.Error("[business_owner_detail] error: UpdateBusinessOwnerDetail::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessOwnerDetail)
 	}
 	return businessOwner, nil
 }

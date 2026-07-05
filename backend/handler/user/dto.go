@@ -25,6 +25,7 @@ type CreateUserRequest struct {
 	Email    string `json:"email" required:"true"`
 	FullName string `json:"full_name" required:"true"`
 	OTP      string `json:"otp" required:"true"`
+	Role     string `json:"role" required:"true" enum:"BUSINESS_OWNER,CUSTOMER"`
 }
 
 func (c *CreateUserRequest) ToModel() (*models.User, error) {
@@ -32,6 +33,7 @@ func (c *CreateUserRequest) ToModel() (*models.User, error) {
 		Password: c.Password,
 		Email:    c.Email,
 		FullName: c.FullName,
+		Role:     c.Role,
 	}, nil
 }
 

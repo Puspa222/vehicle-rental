@@ -7,7 +7,7 @@ import (
 )
 
 type BusinessOwnerDetailDTO struct {
-	ID               string    `json:"owner_id,omitempty"`
+	ID               string    `json:"id,omitempty"`
 	UserID           string    `json:"user_id,omitempty"`
 	FirstName        string    `json:"first_name"`
 	MiddleName       string    `json:"middle_name,omitempty"`
@@ -22,14 +22,14 @@ type BusinessOwnerDetailDTO struct {
 }
 
 type BusinessOwnerDetailCreateDTO struct {
-	FirstName      string `json:"first_name" required:"true"`
-	MiddleName     string `json:"middle_name,omitempty"`
-	LastName       string `json:"last_name" required:"true"`
-	Address        string `json:"address" required:"true"`
-	ContactNumber1 string `json:"contact_number1" required:"true"`
-	ContactNumber2 string `json:"contact_number2,omitempty"`
-	// CitizenshipFront string `json:"citizenship_front" required:"true"`
-	// CitizenshipBack  string `json:"citizenship_back" required:"true"`
+	FirstName        string `json:"first_name" required:"true"`
+	MiddleName       string `json:"middle_name,omitempty"`
+	LastName         string `json:"last_name" required:"true"`
+	Address          string `json:"address" required:"true"`
+	ContactNumber1   string `json:"contact_number1" required:"true"`
+	ContactNumber2   string `json:"contact_number2,omitempty"`
+	CitizenshipFront string `json:"citizenship_front" required:"true"`
+	CitizenshipBack  string `json:"citizenship_back" required:"true"`
 }
 
 func (b *BusinessOwnerDetailCreateDTO) ToModel(userID string) *models.BusinessOwnerDetail {
@@ -41,8 +41,8 @@ func (b *BusinessOwnerDetailCreateDTO) ToModel(userID string) *models.BusinessOw
 		Address:          b.Address,
 		ContactNumber1:   b.ContactNumber1,
 		ContactNumber2:   b.ContactNumber2,
-		CitizenshipFront: "",
-		CitizenshipBack:  "",
+		CitizenshipFront: b.CitizenshipFront,
+		CitizenshipBack:  b.CitizenshipBack,
 	}
 }
 
