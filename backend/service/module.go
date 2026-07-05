@@ -3,6 +3,7 @@ package service
 import (
 	"github.com/Puspa222/vehicle-rental/backend/service/authorization"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_owner_detail"
+	"github.com/Puspa222/vehicle-rental/backend/service/location"
 	"github.com/Puspa222/vehicle-rental/backend/service/user"
 	"go.uber.org/fx"
 )
@@ -11,4 +12,5 @@ var Module = fx.Options(
 	user.Module,
 	authorization.Module,
 	business_owner_detail.Module,
+	location.Module,
 )
