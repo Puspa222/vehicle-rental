@@ -48,6 +48,7 @@ CREATE TABLE "public"."business_owner_details" (
     "citizenship_back" TEXT,
     "created_at" TIMESTAMPTZ,
     "updated_at" TIMESTAMPTZ,
+    "deleted_at" TIMESTAMPTZ,
 
     PRIMARY KEY ("id"),
 
@@ -64,7 +65,6 @@ CREATE TABLE "public"."business_details" (
     "owner_id" VARCHAR(16) NOT NULL,
 
     "business_name" VARCHAR(150) NOT NULL,
-    "business_address" TEXT NOT NULL,
     "business_photo" TEXT,
 
     "pan_number" VARCHAR(50) NOT NULL,
@@ -75,6 +75,7 @@ CREATE TABLE "public"."business_details" (
 
     "created_at" TIMESTAMPTZ,
     "updated_at" TIMESTAMPTZ,
+    "deleted_at" TIMESTAMPTZ,
 
     PRIMARY KEY ("id"),
 
@@ -84,7 +85,7 @@ CREATE TABLE "public"."business_details" (
         ON DELETE CASCADE
 );
 
-CREATE TABLE "public"."business_addresses" (
+CREATE TABLE "public"."business_address" (
     "id" character varying(16) NOT NULL,
     "created_at" timestamptz NULL,
     "updated_at" timestamptz NULL,
@@ -99,7 +100,7 @@ CREATE TABLE "public"."business_addresses" (
     "longitude" DECIMAL(11,8) NOT NULL,
     "business_detail_id" character varying(16) NULL,
     PRIMARY KEY ("id"),
-    CONSTRAINT "fk_business_addresses_business_details" FOREIGN KEY ("business_detail_id") REFERENCES "public"."business_details" ("id") ON UPDATE CASCADE ON DELETE
+    CONSTRAINT "fk_business_address_business_details" FOREIGN KEY ("business_detail_id") REFERENCES "public"."business_details" ("id") ON UPDATE CASCADE ON DELETE
     SET NULL
 );
-CREATE INDEX "idx_addresses_deleted_at" ON "public"."business_addresses" ("deleted_at");
+CREATE INDEX "idx_addresses_deleted_at" ON "public"."business_address" ("deleted_at");
