@@ -1,0 +1,88 @@
+import type { BusinessOwner } from '../types';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Mock data for Business Owners
+// To replace with real API: delete this file and update useAdminData.ts
+// to call the API from features/Businesses/api/api.ts instead.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const MOCK_BUSINESSES: BusinessOwner[] = [
+  {
+    id: 'b1',
+    name: 'Puspa Bhatta',
+    businessName: 'Himalayan Wheels & Rides',
+    email: 'puspa@himalayanwheels.com',
+    phone: '+977-9851234567',
+    registrationNumber: 'REG-2026-7781',
+    status: 'Pending',
+    dateRegistered: '2026-07-01',
+    fleetSize: 8,
+    documentName: 'HWR_Registration_Cert.pdf',
+    location: 'Pokhara, Nepal',
+  },
+  {
+    id: 'b2',
+    name: 'Santosh Adhikari',
+    businessName: 'Kathmandu Moto Rental',
+    email: 'santosh@ktmmotorental.com',
+    phone: '+977-9801234568',
+    registrationNumber: 'REG-2024-1102',
+    status: 'Approved',
+    dateRegistered: '2024-03-12',
+    fleetSize: 22,
+    documentName: 'KMR_Doc_Official.pdf',
+    location: 'Lalitpur, Nepal',
+  },
+  {
+    id: 'b3',
+    name: 'Mingma Sherpa',
+    businessName: 'Everest Sherpa Cruiser',
+    email: 'mingma@sherpacruiser.com',
+    phone: '+977-9841234569',
+    registrationNumber: 'REG-2025-9920',
+    status: 'Pending',
+    dateRegistered: '2026-07-02',
+    fleetSize: 12,
+    documentName: 'Everest_Business_Lic.pdf',
+    location: 'Kathmandu, Nepal',
+  },
+  {
+    id: 'b4',
+    name: 'Sabin Thapa',
+    businessName: 'Pokhara Bikes & Cars',
+    email: 'sabin@pokharabikes.com',
+    phone: '+977-9811234570',
+    registrationNumber: 'REG-2025-4439',
+    status: 'Approved',
+    dateRegistered: '2025-08-20',
+    fleetSize: 15,
+    documentName: 'PBC_Registration.pdf',
+    location: 'Pokhara, Nepal',
+  },
+  {
+    id: 'b5',
+    name: 'Ram Shrestha',
+    businessName: 'Lalitpur Car Hub',
+    email: 'ram@lalitpurcarhub.com',
+    phone: '+977-9861234571',
+    registrationNumber: 'REG-2026-5510',
+    status: 'Pending',
+    dateRegistered: '2026-07-03',
+    fleetSize: 6,
+    documentName: 'LCH_Lic_Application.pdf',
+    location: 'Lalitpur, Nepal',
+  },
+  {
+    id: 'b6',
+    name: 'Kshitiz Gurung',
+    businessName: 'Yeti Offroad Rentals',
+    email: 'kshitiz@yetirentals.com',
+    phone: '+977-9871234572',
+    registrationNumber: 'REG-2023-8890',
+    status: 'Rejected',
+    dateRegistered: '2026-06-15',
+    fleetSize: 0,
+    documentName: 'YOR_Declined_Form.pdf',
+    location: 'Kathmandu, Nepal',
+  },
+];
