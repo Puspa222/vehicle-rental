@@ -46,7 +46,7 @@ func CheckPasswordHash(password, hash string) bool {
 	return err == nil
 }
 
-func (c *Controller) SendEmail(email, otp string) error {
+func (c *Controller) sendEmail(email, otp string) error {
 	host := "smtp.gmail.com"
 	port := "465" // 💡 Implicit TLS Port
 	address := host + ":" + port
@@ -177,7 +177,7 @@ func (c *Controller) HandleSignupInit(
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
-		go c.SendEmail(signupPendingModel.Email, otp)
+		go c.sendEmail(signupPendingModel.Email, otp)
 		return &common.Response[SignupInitResponse]{
 			Body: SignupInitResponse{
 				Message: "OTP Sent Successfully",
@@ -191,7 +191,7 @@ func (c *Controller) HandleSignupInit(
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
-		go c.SendEmail(signupPendingModel.Email, otp)
+		go c.sendEmail(signupPendingModel.Email, otp)
 	}
 	return &common.Response[SignupInitResponse]{
 		Body: SignupInitResponse{
@@ -323,6 +323,67 @@ func (c *Controller) HandleLogout(
 		Body: common.MessageOnly{
 			Message: "Logged out successfully",
 		},
+		SetCookie: cookie,
+	}, nil
+}
+
+func (c *Controller) HandleRefreshAccessToken(
+	ctx context.Context,
+	input *RefreshTokenRequest,
+) (*common.ResponseWithCookie[RefreshAccessTokenResponse], error) {
+
+	refreshToken := input.RefreshToken
+
+	if refreshToken == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalideRefreshToken)
+	}
+	claims, err := utils.VerifyToken(
+		refreshToken,
+		[]byte(c.env.RefreshSecret),
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidToken)
+	}
+
+	user, err := c.service.FindUserByID(ctx, claims.UserID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	if user == nil || refreshToken != user.RefreshToken {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalideRefreshToken)
+	}
+
+	accessToken, newRefreshToken, err := utils.GenerateAccessAndRefreshToken(
+		user.ID,
+		user.Role,
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrFailedToGenerateToken)
+	}
+
+	user.RefreshToken = newRefreshToken
+	err = c.service.UpdateUser(ctx, user)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	cookie := http.Cookie{
+		Name:     "refresh_token",
+		Value:    newRefreshToken,
+		Path:     "/",
+		MaxAge:   7 * 24 * 3600,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	}
+
+	resp := RefreshAccessTokenResponse{
+		AccessToken: accessToken,
+	}
+
+	return &common.ResponseWithCookie[RefreshAccessTokenResponse]{
+		Body:      resp,
 		SetCookie: cookie,
 	}, nil
 }

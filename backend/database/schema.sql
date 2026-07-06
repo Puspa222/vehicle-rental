@@ -34,3 +34,73 @@ CREATE TABLE "public"."role_permissions" (
     "updated_at" TIMESTAMPTZ,
     UNIQUE(role, resource, action)
 );
+
+CREATE TABLE "public"."business_owner_details" (
+    "id" VARCHAR(16) NOT NULL,
+    "user_id" VARCHAR(16) NOT NULL,
+    "first_name" VARCHAR(50) NOT NULL,
+    "middle_name" VARCHAR(50) NULL,
+    "last_name" VARCHAR(50) NOT NULL,
+    "address" TEXT NOT NULL,
+    "contact_number1" VARCHAR(20),
+    "contact_number2" VARCHAR(20),
+    "citizenship_front" TEXT,
+    "citizenship_back" TEXT,
+    "created_at" TIMESTAMPTZ,
+    "updated_at" TIMESTAMPTZ,
+    "deleted_at" TIMESTAMPTZ,
+
+    PRIMARY KEY ("id"),
+
+    CONSTRAINT "uq_business_owner_user" UNIQUE ("user_id"),
+
+    CONSTRAINT "fk_business_owner_user"
+        FOREIGN KEY ("user_id")
+        REFERENCES "users"("id")
+        ON DELETE CASCADE
+);
+
+CREATE TABLE "public"."business_details" (
+    "id" VARCHAR(16) NOT NULL,
+    "owner_id" VARCHAR(16) NOT NULL,
+
+    "business_name" VARCHAR(150) NOT NULL,
+    "business_photo" TEXT,
+
+    "pan_number" VARCHAR(50) NOT NULL,
+    "registration_number" VARCHAR(100) NOT NULL,
+
+    "details_completed" BOOLEAN NOT NULL DEFAULT FALSE,
+    "kyc_status" VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+
+    "created_at" TIMESTAMPTZ,
+    "updated_at" TIMESTAMPTZ,
+    "deleted_at" TIMESTAMPTZ,
+
+    PRIMARY KEY ("id"),
+
+    CONSTRAINT "fk_business_owner"
+        FOREIGN KEY ("owner_id")
+        REFERENCES "business_owner_details"("id")
+        ON DELETE CASCADE
+);
+
+CREATE TABLE "public"."business_address" (
+    "id" character varying(16) NOT NULL,
+    "created_at" timestamptz NULL,
+    "updated_at" timestamptz NULL,
+    "deleted_at" timestamptz NULL,
+    "province" character varying(100) NULL,
+    "district" character varying(100) NULL,
+    "local_body" character varying(100) NULL,
+    "ward_no" character varying(15) NULL,
+    "tole" character varying(100) NULL,
+    "zip_code" character varying(30) NULL,
+    "latitude" DECIMAL(10,8) NOT NULL,
+    "longitude" DECIMAL(11,8) NOT NULL,
+    "business_detail_id" character varying(16) NULL,
+    PRIMARY KEY ("id"),
+    CONSTRAINT "fk_business_address_business_details" FOREIGN KEY ("business_detail_id") REFERENCES "public"."business_details" ("id") ON UPDATE CASCADE ON DELETE
+    SET NULL
+);
+CREATE INDEX "idx_addresses_deleted_at" ON "public"."business_address" ("deleted_at");

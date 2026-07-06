@@ -19,3 +19,9 @@ const (
 	ActionLogin  = "login"
 	ActionLogout = "logout"
 )
+
+const (
+	RoleAdmin         = "ADMIN"
+	RoleBusinessOwner = "BUSINESS_OWNER"
+	RoleCustomer      = "CUSTOMER"
+)
