@@ -77,6 +77,10 @@ func (s *Service) FindUserByID(ctx context.Context, id string) (*models.User, er
 	return s.repo.FindUserByID(ctx, id)
 }
 
+func (s *Service) FindAllUsers(ctx context.Context) ([]*models.User, error) {
+	return s.repo.FindAllUsers(ctx)
+}
+
 func (s *Service) FindUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	return s.repo.FindUserByEmail(ctx, email)
 }
