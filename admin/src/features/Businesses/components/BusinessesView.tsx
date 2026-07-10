@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Filter, Check, X, Eye, Mail, Phone, FileText, MapPin, Calendar, Layers } from 'lucide-react';
+import { Search, Filter, Check, X, Eye, Mail, Phone, FileText, MapPin, Calendar, Layers, Clock, Cpu } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { Modal } from '../../../components/ui/Modal';
 import type { BusinessOwner, BusinessStatus } from '../../../types';
@@ -37,6 +37,16 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
   const handleReject = (id: string) => {
     onReject(id);
     setSelected(prev => (prev?.id === id ? { ...prev, status: 'Rejected' } : prev));
+  };
+
+  const handlePending = (id: string) => {
+    // Add pending logic if available, for now just update local state
+    setSelected(prev => (prev?.id === id ? { ...prev, status: 'Pending' } : prev));
+    alert(`Marked business ${id} as Pending`);
+  };
+
+  const handleAIReview = (id: string) => {
+    alert(`Initiating AI Review for business ${id}`);
   };
 
   return (
@@ -137,12 +147,23 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
 
             {/* Info grid */}
             <div className="info-grid">
-              <InfoItem label="Contact Person"    value={selected.name} />
+              <InfoItem label="Contact Person"    value={`${selected.firstName} ${selected.lastName}`} />
+              <InfoItem label="Business Name"     value={selected.businessName} />
               <InfoItem label="Registration No."  value={selected.registrationNumber} />
+              <InfoItem label="PAN Number"        value={selected.panNumber} />
               <InfoItem label="Email"             value={<><Mail size={13} />{selected.email}</>} />
               <InfoItem label="Phone"             value={<><Phone size={13} />{selected.phone}</>} />
+              <InfoItem label="Address"           value={<><MapPin size={13} />{selected.address}</>} />
               <InfoItem label="Date Registered"   value={<><Calendar size={13} />{selected.dateRegistered}</>} />
               <InfoItem label="Fleet Size"        value={<><Layers size={13} />{selected.fleetSize} Vehicles</>} />
+              <InfoItem label="KYC Status"        value={selected.kycStatus} />
+            </div>
+
+            {/* Document Links */}
+            <div className="info-grid" style={{ marginTop: '1rem' }}>
+               {selected.citizenshipFront && <InfoItem label="Citizenship (Front)" value={<a href={selected.citizenshipFront} target="_blank" rel="noreferrer" className="link">View Front</a>} />}
+               {selected.citizenshipBack && <InfoItem label="Citizenship (Back)" value={<a href={selected.citizenshipBack} target="_blank" rel="noreferrer" className="link">View Back</a>} />}
+               {selected.businessPhoto && <InfoItem label="Business Photo" value={<a href={selected.businessPhoto} target="_blank" rel="noreferrer" className="link">View Photo</a>} />}
             </div>
 
             {/* Document */}
@@ -160,16 +181,20 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
             </div>
 
             {/* Actions */}
-            {selected.status === 'Pending' && (
-              <div className="modal-body__actions">
-                <button className="btn btn--success btn--full" onClick={() => handleApprove(selected.id)}>
-                  <Check size={15} /> Approve Account
-                </button>
-                <button className="btn btn--danger btn--full" onClick={() => handleReject(selected.id)}>
-                  <X size={15} /> Reject Account
-                </button>
-              </div>
-            )}
+            <div className="modal-body__actions">
+              <button className="btn btn--success btn--full" onClick={() => handleApprove(selected.id)}>
+                <Check size={15} /> Accept
+              </button>
+              <button className="btn btn--danger btn--full" onClick={() => handleReject(selected.id)}>
+                <X size={15} /> Reject
+              </button>
+              <button className="btn btn--ghost btn--full" onClick={() => handlePending(selected.id)} style={{ backgroundColor: '#fff3cd', color: '#856404' }}>
+                <Clock size={15} /> Mark Pending
+              </button>
+              <button className="btn btn--primary btn--full" onClick={() => handleAIReview(selected.id)}>
+                <Cpu size={15} /> AI Review
+              </button>
+            </div>
           </div>
         </Modal>
       )}
