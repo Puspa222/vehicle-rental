@@ -10,17 +10,28 @@ export type NavTab = 'dashboard' | 'businesses' | 'users' | 'reports';
 
 export interface BusinessOwner {
   id: string;
-  name: string;
+  name: string; // fallback for full name
+  firstName: string;
+  middleName?: string;
+  lastName: string;
   businessName: string;
   email: string;
-  phone: string;
+  phone: string; // equivalent to contact_number1
+  contactNumber2?: string;
   registrationNumber: string;
+  panNumber: string;
+  address: string;
+  citizenshipFront?: string;
+  citizenshipBack?: string;
+  businessPhoto?: string;
   status: BusinessStatus;
+  kycStatus: string;
   dateRegistered: string;
   fleetSize: number;
   documentName: string;
   location: string;
 }
+
 
 // ─── User ────────────────────────────────────────────────────────────────────
 

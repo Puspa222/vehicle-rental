@@ -23,6 +23,7 @@ func NewRouter() *Router {
 			"http://localhost:8081",
 			"http://localhost:19006",
 			"http://192.168.1.15:8081", // Replace with your PC IP if needed
+			"http://localhost:5173",    // Admin dashboard
 		},
 		AllowMethods: []string{
 			"GET",

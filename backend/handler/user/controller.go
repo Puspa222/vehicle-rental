@@ -256,6 +256,27 @@ func (c *Controller) HandleFindUserByID(
 	}, nil
 }
 
+func (c *Controller) HandleFindAllUsers(
+	ctx context.Context,
+	input *common.EmptyRequest,
+) (*common.Response[[]UserResponse], error) {
+	users, err := c.service.FindAllUsers(ctx)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	resList := make([]UserResponse, 0)
+	dummyRes := UserResponse{}
+	for _, u := range users {
+		if mapped := dummyRes.FromModel(u); mapped != nil {
+			resList = append(resList, *mapped)
+		}
+	}
+	return &common.Response[[]UserResponse]{
+		Body: resList,
+	}, nil
+}
+
 func (c *Controller) HandleLogin(
 	ctx context.Context,
 	input *common.Request[LoginUserRequest],

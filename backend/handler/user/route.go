@@ -81,6 +81,19 @@ func RegisterRoute(
 	huma.Register(
 		router.API,
 		huma.Operation{
+			OperationID: "get-all-users",
+			Method:      http.MethodGet,
+			Path:        "/users",
+			Summary:     "Get All Users",
+			Tags:        []string{"User"},
+			Middlewares: commonUsedMiddlewares,
+		},
+		route.controller.HandleFindAllUsers,
+	)
+
+	huma.Register(
+		router.API,
+		huma.Operation{
 			OperationID: "get-user-by-id",
 			Method:      http.MethodGet,
 			Path:        "/users/{id}",
