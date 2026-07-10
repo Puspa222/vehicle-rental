@@ -87,6 +87,18 @@ func (r *UserRepository) FindUserByID(ctx context.Context, id string) (*models.U
 	return &u, nil
 }
 
+func (r *UserRepository) FindAllUsers(ctx context.Context) ([]*models.User, error) {
+	var users []*models.User
+	err := r.db.WithContext(ctx).
+		Omit("password", "deleted_at").
+		Find(&users).Error
+	if err != nil {
+		r.logger.Error("[user] error: FindAllUsers:: ", err)
+		return nil, common.HandleDBError(err, domainerror.ErrUser)
+	}
+	return users, nil
+}
+
 func (r *UserRepository) UpdateUser(ctx context.Context, m *models.User) error {
 	if err := r.db.WithContext(ctx).
 		Where("id = ?", m.ID).
