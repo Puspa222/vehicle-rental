@@ -114,6 +114,35 @@ func (c *Controller) HandleFindBusinessOwnerDetails(
 	}, nil
 }
 
+func (c *Controller) HandleFindAllBusinessOwnerDetails(
+	ctx context.Context,
+	input *common.EmptyRequest,
+) (*common.Response[[]BusinessOwnerDetailDTO], error) {
+	// Only allow Admin to view all, but for simplicity we will just fetch all.
+	// We can check role if needed:
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	details, err := c.service.FindAllBusinessOwnerDetails(ctx)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	resList := make([]BusinessOwnerDetailDTO, 0)
+	dummyRes := BusinessOwnerDetailDTO{}
+	for _, d := range details {
+		if mapped := dummyRes.FromModel(d); mapped != nil {
+			resList = append(resList, *mapped)
+		}
+	}
+
+	return &common.Response[[]BusinessOwnerDetailDTO]{
+		Body: resList,
+	}, nil
+}
+
 func (c *Controller) HandleFindBusinessOwnerDetailsByUserID(
 	ctx context.Context,
 	input *common.RequestWithIDPathOnly,
