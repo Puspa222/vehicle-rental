@@ -60,6 +60,19 @@ func RegisterRoute(
 	huma.Register(
 		router.API,
 		huma.Operation{
+			OperationID: "get-all-business-owner-details",
+			Method:      http.MethodGet,
+			Path:        "/business-owners/details",
+			Summary:     "Get All Business Owner Profile Details",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleFindAllBusinessOwnerDetails,
+	)
+
+	huma.Register(
+		router.API,
+		huma.Operation{
 			OperationID: "get-business-owner-details-by-user-id",
 			Method:      http.MethodGet,
 			Path:        "/business-owners/details/{id}",

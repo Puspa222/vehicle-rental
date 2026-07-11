@@ -73,6 +73,17 @@ func (r *BusinessOwnerDetailRepository) FindBusinessOwnerDetailByUserID(ctx cont
 	return &businessOwner, nil
 }
 
+func (r *BusinessOwnerDetailRepository) FindAllBusinessOwnerDetails(ctx context.Context) ([]*models.BusinessOwnerDetail, error) {
+	var details []*models.BusinessOwnerDetail
+	if err := r.db.
+		WithContext(ctx).
+		Find(&details).Error; err != nil {
+		r.logger.Error("[business_owner_detail] error: FindAllBusinessOwnerDetails::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessOwnerDetail)
+	}
+	return details, nil
+}
+
 func (r *BusinessOwnerDetailRepository) UpdateBusinessOwnerDetail(ctx context.Context, businessOwner *models.BusinessOwnerDetail) (*models.BusinessOwnerDetail, error) {
 	if err := r.db.
 		WithContext(ctx).

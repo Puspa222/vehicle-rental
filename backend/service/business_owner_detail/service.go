@@ -47,6 +47,15 @@ func (s *Service) FindBusinessOwnerDetailByUserID(
 	return detail, nil
 }
 
+func (s *Service) FindAllBusinessOwnerDetails(ctx context.Context) ([]*models.BusinessOwnerDetail, error) {
+	details, err := s.repo.FindAllBusinessOwnerDetails(ctx)
+	if err != nil {
+		s.logger.Errorf("error finding all business owner details: %v", err.Error())
+		return nil, err
+	}
+	return details, nil
+}
+
 func (s *Service) UpdateBusinessOwnerDetail(
 	ctx context.Context,
 	businessOwner *models.BusinessOwnerDetail,
