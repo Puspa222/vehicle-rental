@@ -10,7 +10,21 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import "../global.css";
 
+import { useEffect } from "react";
+import { TokenStorage } from "./lib/storage";
+
 export default function Home() {
+  useEffect(() => {
+    const token = TokenStorage.getAccessToken();
+    const user = TokenStorage.getUser();
+    if (token && user) {
+      if (user.role === "BUSINESS_OWNER") {
+        router.replace("/(tabs)/vendor_home");
+      } else {
+        router.replace("/(tabs)/home");
+      }
+    }
+  }, []);
   return (
     <>
       {/* Light modern status bar seamlessly blending into the slate background */}
