@@ -25,3 +25,9 @@ const (
 	RoleBusinessOwner = "BUSINESS_OWNER"
 	RoleCustomer      = "CUSTOMER"
 )
+
+const (
+	KYCStatusPending  = "PENDING"
+	KYCStatusApproved = "APPROVED"
+	KYCStatusRejected = "REJECTED"
+)
