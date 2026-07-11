@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/Puspa222/vehicle-rental/backend/handler/business_detail"
 	"github.com/Puspa222/vehicle-rental/backend/handler/business_owner_detail"
 	"github.com/Puspa222/vehicle-rental/backend/handler/health"
 	"github.com/Puspa222/vehicle-rental/backend/handler/location"
@@ -12,5 +13,6 @@ var Module = fx.Options(
 	health.Module,
 	user.Module,
 	business_owner_detail.Module,
+	business_detail.Module,
 	location.Module,
 )

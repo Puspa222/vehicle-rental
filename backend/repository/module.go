@@ -8,6 +8,7 @@ var Module = fx.Module(
 	fx.Provide(
 		NewAuthorizationRepository,
 		NewBusinessOwnerDetailRepository,
+		NewBusinessDetailRepository,
 		NewLocationRepository,
 		NewUserRepository,
 	),

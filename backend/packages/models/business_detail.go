@@ -11,12 +11,9 @@ type BusinessDetail struct {
 
 	OwnerID string `json:"owner_id" gorm:"type:varchar(16);not null"`
 
-	BusinessName    string `json:"business_name" gorm:"type:varchar(150);not null"`
-	BusinessAddress string `json:"business_address" gorm:"type:text;not null"`
-	BusinessPhoto   string `json:"business_photo" gorm:"type:text"`
-
-	Latitude  float64 `json:"latitude" gorm:"type:decimal(10,8);not null"`
-	Longitude float64 `json:"longitude" gorm:"type:decimal(11,8);not null"`
+	BusinessName  string           `json:"business_name" gorm:"type:varchar(150);not null"`
+	BusinessPhoto string           `json:"business_photo" gorm:"type:text"`
+	Address       *BusinessAddress `json:"address,omitempty" gorm:"foreignKey:BusinessDetailID;references:ID"`
 
 	PANNumber          string `json:"pan_number" gorm:"type:varchar(50);not null"`
 	RegistrationNumber string `json:"registration_number" gorm:"type:varchar(100);not null"`

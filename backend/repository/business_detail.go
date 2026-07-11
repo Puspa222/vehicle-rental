@@ -1,0 +1,146 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
+	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+	"github.com/Puspa222/vehicle-rental/backend/packages/models"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+	"gorm.io/gorm"
+)
+
+type BusinessDetailRepository struct {
+	logger framework.Logger
+	db     *gorm.DB
+}
+
+func NewBusinessDetailRepository(
+	logger framework.Logger,
+	db *gorm.DB,
+) *BusinessDetailRepository {
+	return &BusinessDetailRepository{
+		logger,
+		db,
+	}
+}
+
+func (r *BusinessDetailRepository) GetDB() *gorm.DB {
+	return r.db
+}
+
+func (r *BusinessDetailRepository) WithTx(tx *gorm.DB) *BusinessDetailRepository {
+	return &BusinessDetailRepository{
+		db:     tx,
+		logger: r.logger,
+	}
+}
+
+func (r *BusinessDetailRepository) Transaction(ctx context.Context, fn func(repo *BusinessDetailRepository) error) error {
+	tx := r.db.WithContext(ctx).Begin()
+	if tx.Error != nil {
+		return tx.Error
+	}
+	repo := r.WithTx(tx)
+	err := fn(repo)
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit().Error
+}
+
+func (r *BusinessDetailRepository) CreateBusinessDetail(
+	ctx context.Context,
+	businessDetail *models.BusinessDetail,
+) (*models.BusinessDetail, error) {
+	if err := r.db.
+		WithContext(ctx).
+		Create(businessDetail).
+		Error; err != nil {
+		r.logger.Error("[business_detail] error: CreateBusinessDetail::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+
+	return businessDetail, nil
+}
+
+func (r *BusinessDetailRepository) FindBusinessDetailByOwnerID(
+	ctx context.Context,
+	ownerID string,
+) (*models.BusinessDetail, error) {
+	var detail models.BusinessDetail
+	if err := r.db.
+		WithContext(ctx).
+		Preload("Address").
+		Where("owner_id = ?", ownerID).
+		First(&detail).Error; err != nil {
+		r.logger.Error("[business_detail] error: FindBusinessDetailByOwnerID::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+	return &detail, nil
+}
+
+func (r *BusinessDetailRepository) FindBusinessDetailByID(
+	ctx context.Context,
+	id string,
+) (*models.BusinessDetail, error) {
+	var detail models.BusinessDetail
+	if err := r.db.
+		WithContext(ctx).
+		Preload("Address").
+		Where("id = ?", id).
+		First(&detail).Error; err != nil {
+		r.logger.Error("[business_detail] error: FindBusinessDetailByID::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+	return &detail, nil
+}
+
+func (r *BusinessDetailRepository) UpdateBusinessDetail(
+	ctx context.Context,
+	businessDetail *models.BusinessDetail,
+) (*models.BusinessDetail, error) {
+	err := r.Transaction(ctx, func(repo *BusinessDetailRepository) error {
+		if err := repo.db.
+			WithContext(ctx).
+			Where("id = ?", businessDetail.ID).
+			Updates(businessDetail).
+			Error; err != nil {
+			return err
+		}
+
+		if businessDetail.Address != nil {
+			if businessDetail.Address.ID == "" {
+				id, err := common.GenerateID()
+				if err != nil {
+					return err
+				}
+				businessDetail.Address.ID = id
+				businessDetail.Address.BusinessDetailID = &businessDetail.ID
+				if err := repo.db.WithContext(ctx).Create(businessDetail.Address).Error; err != nil {
+					return err
+				}
+			} else {
+				if err := repo.db.
+					WithContext(ctx).
+					Where("id = ?", businessDetail.Address.ID).
+					Updates(businessDetail.Address).
+					Error; err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+
+	if err != nil {
+		r.logger.Error("[business_detail] error: UpdateBusinessDetail::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+
+	return businessDetail, nil
+}
+
+
+
