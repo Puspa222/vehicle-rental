@@ -99,6 +99,7 @@ CREATE TABLE "public"."business_address" (
     "latitude" DECIMAL(10,8) NOT NULL,
     "longitude" DECIMAL(11,8) NOT NULL,
     "business_detail_id" character varying(16) NULL,
+    CONSTRAINT "uq_business_address_business_details" UNIQUE ("business_detail_id"),
     PRIMARY KEY ("id"),
     CONSTRAINT "fk_business_address_business_details" FOREIGN KEY ("business_detail_id") REFERENCES "public"."business_details" ("id") ON UPDATE CASCADE ON DELETE
     SET NULL
