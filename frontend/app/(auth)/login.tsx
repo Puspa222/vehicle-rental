@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -11,45 +11,71 @@ import {
   StatusBar,
   Dimensions,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loginUser } from "../lib/api";
-import * as SecureStore from 'expo-secure-store';
+import { TokenStorage } from "../lib/storage";
 
 const { width } = Dimensions.get('window');
 
 export default function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+
+  // Mode Selection: "customer" (Rider) or "vendor" (Fleet Partner)
+  const initialRole = params.role === "vendor" ? "vendor" : "customer";
+  const [roleMode, setRoleMode] = useState<"customer" | "vendor">(initialRole);
 
   // Form States
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-const handleLogin = async () => {
-  if (!email.trim() || !password) {
-    Alert.alert("Validation", "Please enter both your email and password.");
-    return;
-  }
+  // Sync roleMode if routing params change
+  useEffect(() => {
+    if (params.role === "vendor") {
+      setRoleMode("vendor");
+    } else if (params.role === "rider" || params.role === "customer") {
+      setRoleMode("customer");
+    }
+  }, [params.role]);
 
-  try {
-    setLoading(true);
+  const handleLogin = async () => {
+    if (!email.trim() || !password) {
+      Alert.alert("Validation", "Please enter both your email and password.");
+      return;
+    }
 
-    const response = await loginUser({
-      email: email.trim().toLowerCase(),
-      password: password,
-    });
+    try {
+      setLoading(true);
 
-    // Store token
-    // await SecureStore.setItemAsync('accessToken', response.access_token);
-    
-    router.push("/(tabs)/home");
-  } catch (e: any) {
-    Alert.alert("Login Failed", e.message || "Invalid credentials. Please try again.");
-  } finally {
-    setLoading(false);
-  }
-};
+      const response = await loginUser({
+        email: email.trim().toLowerCase(),
+        password: password,
+      });
+
+      // Save token & user profiles to persistent memory
+      TokenStorage.saveAccessToken(response.access_token, true);
+      TokenStorage.saveUser(response);
+
+      Alert.alert("Success", `Welcome back, ${response.full_name}!`);
+
+      // Intelligently route based on the actual backend role returned
+      if (response.role === "BUSINESS_OWNER") {
+        router.replace("/(tabs)/vendor_home");
+      } else {
+        router.replace("/(tabs)/home");
+      }
+    } catch (e: any) {
+      Alert.alert("Login Failed", e.message || "Invalid credentials. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // UI Theme settings
+  const primaryButtonColor = roleMode === "vendor" ? "bg-slate-900 active:bg-black" : "bg-blue-600 active:bg-blue-700";
+  const labelTextColor = roleMode === "vendor" ? "text-primary" : "text-blue-600";
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
@@ -71,10 +97,10 @@ const handleLogin = async () => {
         contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
         className="px-6"
       >
-        <View className="py-10">
+        <View className="py-10 justify-center flex-1">
 
-          {/* Logo Container matching Signup sizing precisely */}
-          <View className="items-center justify-center mb-4">
+          {/* Logo Container */}
+          <View className="items-center justify-center mb-4 mt-8">
             <Image
               source={require("../../assets/logo.png")}
               resizeMode="contain"
@@ -88,11 +114,35 @@ const handleLogin = async () => {
           </View>
 
           <Text className="text-2xl font-extrabold text-slate-900 text-center tracking-tight mb-1">
-            Welcome Back
+            {roleMode === "vendor" ? "Fleet Partner Login" : "Welcome Back"}
           </Text>
           <Text className="text-sm font-medium text-slate-400 text-center mb-6">
-            Log in to manage or book your premium Sarthi rides.
+            {roleMode === "vendor"
+              ? "Access your dashboard to manage fleets and earnings."
+              : "Log in to manage or book your premium Sarthi rides."}
           </Text>
+
+          {/* Segmented Switcher for Role Customization */}
+          <View className="flex-row bg-slate-100 p-1.5 rounded-2xl mb-5 border border-slate-200/50">
+            <TouchableOpacity
+              onPress={() => setRoleMode("customer")}
+              className={`flex-1 py-3 rounded-xl items-center justify-center ${roleMode === "customer" ? "bg-white shadow-sm" : "bg-transparent"
+                }`}
+            >
+              <Text className={`text-sm font-bold ${roleMode === "customer" ? "text-blue-600" : "text-slate-500"}`}>
+                Rider (Customer)
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setRoleMode("vendor")}
+              className={`flex-1 py-3 rounded-xl items-center justify-center ${roleMode === "vendor" ? "bg-white shadow-sm" : "bg-transparent"
+                }`}
+            >
+              <Text className={`text-sm font-bold ${roleMode === "vendor" ? "text-slate-900" : "text-slate-500"}`}>
+                Partner (Vendor)
+              </Text>
+            </TouchableOpacity>
+          </View>
 
           {/* Login Form Box Card */}
           <View className="bg-white rounded-[32px] p-6 shadow-sm border border-slate-200/60 gap-4">
@@ -114,7 +164,7 @@ const handleLogin = async () => {
               <View className="flex-row justify-between items-center mb-1.5 px-1">
                 <Text className="text-xs font-semibold text-slate-500">Password</Text>
                 <TouchableOpacity activeOpacity={0.7}>
-                  <Text className="text-xs font-semibold text-blue-600">Forgot?</Text>
+                  <Text className={`text-xs font-semibold ${labelTextColor}`}>Forgot?</Text>
                 </TouchableOpacity>
               </View>
               <TextInput
@@ -132,7 +182,7 @@ const handleLogin = async () => {
               onPress={handleLogin}
               disabled={loading}
               activeOpacity={0.85}
-              className="bg-blue-600 rounded-2xl p-4 items-center justify-center mt-2 active:bg-blue-700 shadow-md shadow-blue-600/10"
+              className={`${primaryButtonColor} rounded-2xl p-4 items-center justify-center mt-2 shadow-md`}
             >
               {loading ? (
                 <ActivityIndicator color="white" />
@@ -142,17 +192,17 @@ const handleLogin = async () => {
             </TouchableOpacity>
           </View>
 
-          {/* Clean Footer Switch-to-Signup Link */}
+          {/* Switch-to-Signup Link */}
           <View className="flex-row justify-center items-center mt-8">
             <Text className="text-sm font-medium text-slate-400">
               New to Sarthi?
             </Text>
             <TouchableOpacity
               activeOpacity={0.7}
-              onPress={() => router.push("/(auth)/signup")}
+              onPress={() => router.push({ pathname: "/(auth)/signup", params: { role: roleMode } })}
               className="ml-2"
             >
-              <Text className="text-sm font-semibold text-blue-600 underline decoration-blue-600/30 underline-offset-4">
+              <Text className={`text-sm font-semibold ${labelTextColor} underline underline-offset-4`}>
                 Register here
               </Text>
             </TouchableOpacity>

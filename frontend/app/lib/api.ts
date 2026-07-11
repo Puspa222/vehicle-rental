@@ -7,6 +7,7 @@ export type SignupRequest = {
   full_name: string;
   otp: string;
   password: string;
+  role: string;
 };
 
 export type LoginRequest = {

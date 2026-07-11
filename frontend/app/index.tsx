@@ -13,37 +13,21 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import "../global.css";
 
+import { useEffect } from "react";
+import { TokenStorage } from "./lib/storage";
+
 export default function Home() {
-  const [isLoading, setIsLoading] = useState(true);
-
   useEffect(() => {
-    checkAuthStatus();
-  }, []);
-
-  const checkAuthStatus = async () => {
-    try {
-      const token = await SecureStore.getItemAsync('accessToken');
-      
-      if (token) {
-        // Token exists, redirect to main app
+    const token = TokenStorage.getAccessToken();
+    const user = TokenStorage.getUser();
+    if (token && user) {
+      if (user.role === "BUSINESS_OWNER") {
+        router.replace("/(tabs)/vendor_home");
+      } else {
         router.replace("/(tabs)/home");
       }
-    } catch (error) {
-      console.error("Error checking authentication:", error);
-    } finally {
-      setIsLoading(false);
     }
-  };
-
-  // Show loading indicator while checking auth
-  if (isLoading) {
-    return (
-      <SafeAreaView className="flex-1 justify-center items-center bg-slate-50">
-        <ActivityIndicator size="large" color="#2563eb" />
-      </SafeAreaView>
-    );
-  }
-
+  }, []);
   return (
     <>
       {/* Light modern status bar seamlessly blending into the slate background */}

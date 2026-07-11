@@ -1,0 +1,151 @@
+package business_detail
+
+import (
+	"context"
+
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
+	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
+	"github.com/Puspa222/vehicle-rental/backend/service/business_detail"
+	"github.com/Puspa222/vehicle-rental/backend/service/business_owner_detail"
+)
+
+type Controller struct {
+	logger               framework.Logger
+	service              *business_detail.Service
+	businessOwnerService *business_owner_detail.Service
+}
+
+func NewController(
+	logger framework.Logger,
+	service *business_detail.Service,
+	businessOwnerService *business_owner_detail.Service,
+) *Controller {
+	return &Controller{
+		logger:               logger,
+		service:              service,
+		businessOwnerService: businessOwnerService,
+	}
+}
+
+func (c *Controller) HandleCreateBusinessDetail(
+	ctx context.Context,
+	input *common.Request[BusinessDetailCreateDTO],
+) (*common.Response[BusinessDetailDTO], error) {
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	businessDetail := input.Body.ToModel()
+	createdDetail, err := c.service.CreateBusinessDetail(ctx, businessDetail, userID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	res := BusinessDetailDTO{}
+	return &common.Response[BusinessDetailDTO]{
+		Body: utils.SafeDeref(res.FromModel(createdDetail)),
+	}, nil
+}
+
+func (c *Controller) HandleFindBusinessDetail(
+	ctx context.Context,
+	input *common.EmptyRequest,
+) (*common.Response[BusinessDetailDTO], error) {
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	ownerDetail, err := c.businessOwnerService.FindBusinessOwnerDetailByUserID(ctx, userID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if ownerDetail == nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrBusinessOwnerDetailDoesNotExist)
+	}
+
+	detail, err := c.service.FindBusinessDetailByOwnerID(ctx, ownerDetail.ID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	res := BusinessDetailDTO{}
+	return &common.Response[BusinessDetailDTO]{
+		Body: utils.SafeDeref(res.FromModel(detail)),
+	}, nil
+}
+
+func (c *Controller) HandleFindBusinessDetailByID(
+	ctx context.Context,
+	input *common.RequestWithIDPathOnly,
+) (*common.Response[BusinessDetailDTO], error) {
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	detail, err := c.service.FindBusinessDetailByID(ctx, input.ID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	res := BusinessDetailDTO{}
+	return &common.Response[BusinessDetailDTO]{
+		Body: utils.SafeDeref(res.FromModel(detail)),
+	}, nil
+}
+
+func (c *Controller) HandleUpdateBusinessDetail(
+	ctx context.Context,
+	input *common.Request[BusinessDetailCreateDTO],
+) (*common.Response[BusinessDetailDTO], error) {
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	ownerDetail, err := c.businessOwnerService.FindBusinessOwnerDetailByUserID(ctx, userID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if ownerDetail == nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrBusinessOwnerDetailDoesNotExist)
+	}
+
+	existingDetail, err := c.service.FindBusinessDetailByOwnerID(ctx, ownerDetail.ID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	existingDetail.BusinessName = input.Body.BusinessName
+	existingDetail.BusinessPhoto = input.Body.BusinessPhoto
+	existingDetail.PANNumber = input.Body.PANNumber
+	existingDetail.RegistrationNumber = input.Body.RegistrationNumber
+	existingDetail.DetailsCompleted = true
+
+	if existingDetail.Address != nil {
+		existingDetail.Address.Province = input.Body.Address.Province
+		existingDetail.Address.District = input.Body.Address.District
+		existingDetail.Address.LocalBody = input.Body.Address.LocalBody
+		existingDetail.Address.WardNo = input.Body.Address.WardNo
+		existingDetail.Address.Tole = input.Body.Address.Tole
+		existingDetail.Address.ZipCode = input.Body.Address.ZipCode
+		existingDetail.Address.Latitude = input.Body.Address.Latitude
+		existingDetail.Address.Longitude = input.Body.Address.Longitude
+	} else {
+		existingDetail.Address = input.Body.Address.ToModel()
+	}
+
+	updatedDetail, err := c.service.UpdateBusinessDetail(ctx, existingDetail)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	res := BusinessDetailDTO{}
+	return &common.Response[BusinessDetailDTO]{
+		Body: utils.SafeDeref(res.FromModel(updatedDetail)),
+	}, nil
+}

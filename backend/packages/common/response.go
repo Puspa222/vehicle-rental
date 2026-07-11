@@ -1,8 +1,27 @@
 package common
 
 import (
+	"mime/multipart"
 	"net/http"
 )
+
+type MultipartRequest[T any] struct {
+	Body          T
+	MultipartForm *multipart.Form
+}
+
+func (m *MultipartRequest[T]) GetFile(key string) (multipart.File, error) {
+	if m.MultipartForm == nil || m.MultipartForm.File == nil {
+		return nil, http.ErrMissingFile
+	}
+
+	files := m.MultipartForm.File[key]
+	if len(files) == 0 {
+		return nil, http.ErrMissingFile
+	}
+
+	return files[0].Open()
+}
 
 type EmptyRequest = struct{}
 type EmptyResponse = struct{}

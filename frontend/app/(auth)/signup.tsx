@@ -11,14 +11,21 @@ import {
   StatusBar,
   Dimensions,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { createUser, sendOTP } from "../lib/api";
+import { createUser, sendOTP, loginUser } from "../lib/api";
+import { TokenStorage } from "../lib/storage";
 
 const { width } = Dimensions.get('window');
 
 export default function SignupScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+
+  // Mode Selection: "customer" (Rider) or "vendor" (Fleet Partner)
+  // Maps to backend enum values: CUSTOMER or BUSINESS_OWNER
+  const initialRole = params.role === "vendor" ? "vendor" : "customer";
+  const [roleMode, setRoleMode] = useState<"customer" | "vendor">(initialRole);
 
   // Form States
   const [email, setEmail] = useState("");
@@ -29,11 +36,20 @@ export default function SignupScreen() {
 
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
-  
+
   // Resend Timer States
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Sync roleMode if routing params change
+  useEffect(() => {
+    if (params.role === "vendor") {
+      setRoleMode("vendor");
+    } else if (params.role === "rider") {
+      setRoleMode("customer");
+    }
+  }, [params.role]);
 
   // Countdown Logic
   useEffect(() => {
@@ -104,18 +120,39 @@ export default function SignupScreen() {
       return;
     }
 
+    // Map roleMode to backend constants: CUSTOMER or BUSINESS_OWNER
+    const backendRole = roleMode === "vendor" ? "BUSINESS_OWNER" : "CUSTOMER";
+
     try {
       setLoading(true);
+
+      // 1. Create the user
       await createUser({
         email: email.trim().toLowerCase(),
         full_name: fullName.trim(),
         otp: otp.trim(),
         password,
+        role: backendRole
       });
 
-      // Show alert, but also forcefully push route change to prevent callback locking
-      Alert.alert("Success", "Your Sarthi account has been safely registered!");
-      router.replace("/(auth)/login");
+      // 2. Perform automatic background login to grab the access token immediately
+      const loginResponse = await loginUser({
+        email: email.trim().toLowerCase(),
+        password: password
+      });
+
+      // 3. Save details to session/local storage
+      TokenStorage.saveAccessToken(loginResponse.access_token, true);
+      TokenStorage.saveUser(loginResponse);
+
+      Alert.alert("Success", "Your Sarthi account has been safely registered and logged in!");
+
+      // 4. Redirect based on registration role
+      if (backendRole === "BUSINESS_OWNER") {
+        router.replace("/(tabs)/vendor_home");
+      } else {
+        router.replace("/(tabs)/home");
+      }
     } catch (e: any) {
       Alert.alert("Signup Failed", e.message || "Could not complete account creation");
     } finally {
@@ -123,11 +160,15 @@ export default function SignupScreen() {
     }
   };
 
+  // UI Theme parameters based on selected mode
+  const primaryButtonColor = roleMode === "vendor" ? "bg-slate-900 active:bg-black" : "bg-blue-600 active:bg-blue-700";
+  const labelTextColor = roleMode === "vendor" ? "text-primary" : "text-blue-600";
+
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
       <StatusBar barStyle="dark-content" backgroundColor="#f8fafc" />
 
-      {/* Modern Low-Profile Back Button */}
+      {/* Low-Profile Back Button */}
       <View className="absolute top-14 left-6 z-10">
         <TouchableOpacity
           activeOpacity={0.7}
@@ -150,7 +191,7 @@ export default function SignupScreen() {
             <Image
               source={require("../../assets/logo.png")}
               resizeMode="contain"
-              style={{ 
+              style={{
                 width: width * 0.8,
                 height: width * 0.4,
                 maxWidth: 260,
@@ -160,26 +201,53 @@ export default function SignupScreen() {
           </View>
 
           <Text className="text-2xl font-extrabold text-slate-900 text-center tracking-tight mb-1">
-            Create Account
+            {roleMode === "vendor" ? "Join as Fleet Partner" : "Create Account"}
           </Text>
           <Text className="text-sm font-medium text-slate-400 text-center mb-6">
-            {!otpSent ? "Verify your email to explore options on Sarthi." : "Verify the OTP to complete registration."}
+            {roleMode === "vendor"
+              ? "Join Nepal's premier transportation fleet network."
+              : "Verify your email to explore options on Sarthi."}
           </Text>
+
+          {/* Segmented Switcher for Role Customization */}
+          {!otpSent && (
+            <View className="flex-row bg-slate-100 p-1.5 rounded-2xl mb-5 border border-slate-200/50">
+              <TouchableOpacity
+                onPress={() => setRoleMode("customer")}
+                className={`flex-1 py-3 rounded-xl items-center justify-center ${roleMode === "customer" ? "bg-white shadow-sm" : "bg-transparent"
+                  }`}
+              >
+                <Text className={`text-sm font-bold ${roleMode === "customer" ? "text-blue-600" : "text-slate-500"}`}>
+                  Rider (Customer)
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setRoleMode("vendor")}
+                className={`flex-1 py-3 rounded-xl items-center justify-center ${roleMode === "vendor" ? "bg-white shadow-sm" : "bg-transparent"
+                  }`}
+              >
+                <Text className={`text-sm font-bold ${roleMode === "vendor" ? "text-slate-900" : "text-slate-500"}`}>
+                  Partner (Vendor)
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Form Box Card */}
           <View className="bg-white rounded-[32px] p-6 shadow-sm border border-slate-200/60 gap-4">
 
             <View>
-              <Text className="text-xs font-semibold text-slate-500 mb-1.5 ml-1">Full Name</Text>
+              <Text className="text-xs font-semibold text-slate-500 mb-1.5 ml-1">
+                {roleMode === "vendor" ? "Company Owner Name" : "Full Name"}
+              </Text>
               <TextInput
-                placeholder="Full name"
+                placeholder={roleMode === "vendor" ? "e.g. Rajesh Hamal" : "Full name"}
                 placeholderTextColor="#94a3b8"
                 value={fullName}
                 onChangeText={setFullName}
                 editable={!otpSent}
-                className={`bg-slate-50 border p-4 rounded-2xl text-slate-900 text-base font-medium ${
-                  !otpSent ? 'border-slate-200 text-slate-900' : 'border-slate-100 text-slate-400 bg-slate-100/50'
-                }`}
+                className={`bg-slate-50 border p-4 rounded-2xl text-slate-900 text-base font-medium ${!otpSent ? 'border-slate-200 text-slate-900' : 'border-slate-100 text-slate-400 bg-slate-100/50'
+                  }`}
               />
             </View>
 
@@ -193,9 +261,8 @@ export default function SignupScreen() {
                 editable={!otpSent}
                 keyboardType="email-address"
                 autoCapitalize="none"
-                className={`bg-slate-50 border p-4 rounded-2xl text-slate-900 text-base font-medium ${
-                  !otpSent ? 'border-slate-200 text-slate-900' : 'border-slate-100 text-slate-400 bg-slate-100/50'
-                }`}
+                className={`bg-slate-50 border p-4 rounded-2xl text-slate-900 text-base font-medium ${!otpSent ? 'border-slate-200 text-slate-900' : 'border-slate-100 text-slate-400 bg-slate-100/50'
+                  }`}
               />
             </View>
 
@@ -204,7 +271,7 @@ export default function SignupScreen() {
                 onPress={handleSendOTP}
                 disabled={loading}
                 activeOpacity={0.85}
-                className="bg-blue-600 rounded-2xl p-4 items-center justify-center mt-2 active:bg-blue-700 shadow-md shadow-blue-600/10"
+                className={`${primaryButtonColor} rounded-2xl p-4 items-center justify-center mt-2 shadow-md shadow-blue-600/10`}
               >
                 {loading ? (
                   <ActivityIndicator color="white" />
@@ -255,7 +322,7 @@ export default function SignupScreen() {
                   onPress={handleSignup}
                   disabled={loading}
                   activeOpacity={0.85}
-                  className="bg-slate-900 rounded-2xl p-4 items-center justify-center mt-2 active:bg-black shadow-md shadow-slate-900/10"
+                  className={`${primaryButtonColor} rounded-2xl p-4 items-center justify-center mt-2 shadow-md`}
                 >
                   {loading ? (
                     <ActivityIndicator color="white" />
@@ -264,11 +331,11 @@ export default function SignupScreen() {
                   )}
                 </TouchableOpacity>
 
-                {/* Intelligent Modern Countdown Label/Action */}
+                {/* Countdown Timer */}
                 <View className="items-center py-2">
                   {canResend ? (
                     <TouchableOpacity onPress={handleResendOTP}>
-                      <Text className="text-sm font-semibold text-blue-600">Resend Code</Text>
+                      <Text className={`text-sm font-semibold ${labelTextColor}`}>Resend Code</Text>
                     </TouchableOpacity>
                   ) : (
                     <Text className="text-sm font-medium text-slate-400">
@@ -280,17 +347,17 @@ export default function SignupScreen() {
             )}
           </View>
 
-          {/* Clean Footer Login Link */}
+          {/* Switch-to-Login Link */}
           <View className="flex-row justify-center items-center mt-8">
             <Text className="text-sm font-medium text-slate-400">
               Already have an account?
             </Text>
             <TouchableOpacity
               activeOpacity={0.7}
-              onPress={() => router.push("/(auth)/login")}
+              onPress={() => router.push({ pathname: "/(auth)/login", params: { role: roleMode } })}
               className="ml-2"
             >
-              <Text className="text-sm font-semibold text-blue-600 underline decoration-blue-600/30 underline-offset-4">
+              <Text className={`text-sm font-semibold ${labelTextColor} underline underline-offset-4`}>
                 Log In
               </Text>
             </TouchableOpacity>

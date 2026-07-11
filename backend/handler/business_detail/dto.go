@@ -1,0 +1,90 @@
+package business_detail
+
+import (
+	"github.com/Puspa222/vehicle-rental/backend/packages/models"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+)
+
+type BusinessAddressDTO struct {
+	ID        string  `json:"id,omitempty"`
+	Province  string  `json:"province" required:"true"`
+	District  string  `json:"district" required:"true"`
+	LocalBody string  `json:"local_body" required:"true"`
+	WardNo    string  `json:"ward_no" required:"true"`
+	Tole      string  `json:"tole" required:"true"`
+	ZipCode   string  `json:"zip_code" required:"true"`
+	Latitude  float64 `json:"latitude" required:"true"`
+	Longitude float64 `json:"longitude" required:"true"`
+}
+
+type BusinessDetailDTO struct {
+	ID                 string             `json:"id,omitempty"`
+	OwnerID            string             `json:"owner_id,omitempty"`
+	BusinessName       string             `json:"business_name"`
+	BusinessPhoto      string             `json:"business_photo,omitempty"`
+	Address            BusinessAddressDTO `json:"address,omitempty"`
+	PANNumber          string             `json:"pan_number"`
+	RegistrationNumber string             `json:"registration_number"`
+	DetailsCompleted   bool               `json:"details_completed"`
+	KYCStatus          string             `json:"kyc_status"`
+}
+
+type BusinessDetailCreateDTO struct {
+	BusinessName       string             `json:"business_name" required:"true"`
+	BusinessPhoto      string             `json:"business_photo,omitempty"`
+	Address            BusinessAddressDTO `json:"address" required:"true"`
+	PANNumber          string             `json:"pan_number" required:"true"`
+	RegistrationNumber string             `json:"registration_number" required:"true"`
+}
+
+func (d *BusinessAddressDTO) ToModel() *models.BusinessAddress {
+	return &models.BusinessAddress{
+		Province:  d.Province,
+		District:  d.District,
+		LocalBody: d.LocalBody,
+		WardNo:    d.WardNo,
+		Tole:      d.Tole,
+		ZipCode:   d.ZipCode,
+		Latitude:  d.Latitude,
+		Longitude: d.Longitude,
+	}
+}
+
+func (d *BusinessDetailCreateDTO) ToModel() *models.BusinessDetail {
+	return &models.BusinessDetail{
+		BusinessName:       d.BusinessName,
+		BusinessPhoto:      d.BusinessPhoto,
+		PANNumber:          d.PANNumber,
+		RegistrationNumber: d.RegistrationNumber,
+		Address:            d.Address.ToModel(),
+		DetailsCompleted:   true,
+		KYCStatus:          framework.KYCStatusPending,
+	}
+}
+
+func (d *BusinessDetailDTO) FromModel(model *models.BusinessDetail) *BusinessDetailDTO {
+	res := &BusinessDetailDTO{
+		ID:                 model.ID,
+		OwnerID:            model.OwnerID,
+		BusinessName:       model.BusinessName,
+		BusinessPhoto:      model.BusinessPhoto,
+		PANNumber:          model.PANNumber,
+		RegistrationNumber: model.RegistrationNumber,
+		DetailsCompleted:   model.DetailsCompleted,
+		KYCStatus:          model.KYCStatus,
+	}
+	if model.Address != nil {
+		res.Address = BusinessAddressDTO{
+			ID:        model.Address.ID,
+			Province:  model.Address.Province,
+			District:  model.Address.District,
+			LocalBody: model.Address.LocalBody,
+			WardNo:    model.Address.WardNo,
+			Tole:      model.Address.Tole,
+			ZipCode:   model.Address.ZipCode,
+			Latitude:  model.Address.Latitude,
+			Longitude: model.Address.Longitude,
+		}
+	}
+	return res
+}
