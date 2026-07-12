@@ -6,24 +6,23 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/repository"
-	"github.com/Puspa222/vehicle-rental/backend/service/business_owner_detail"
 )
 
 type Service struct {
-	repo                 *repository.BusinessDetailRepository
-	logger               framework.Logger
-	businessOwnerService *business_owner_detail.Service
+	repo              *repository.BusinessDetailRepository
+	logger            framework.Logger
+	businessOwnerRepo *repository.BusinessOwnerDetailRepository
 }
 
 func NewService(
 	repo *repository.BusinessDetailRepository,
 	logger framework.Logger,
-	businessOwnerService *business_owner_detail.Service,
+	businessOwnerRepo *repository.BusinessOwnerDetailRepository,
 ) *Service {
 	return &Service{
 		repo,
 		logger,
-		businessOwnerService,
+		businessOwnerRepo,
 	}
 }
 
@@ -32,7 +31,7 @@ func (s *Service) CreateBusinessDetail(
 	businessDetail *models.BusinessDetail,
 	userID string,
 ) (*models.BusinessDetail, error) {
-	businessOwner, err := s.businessOwnerService.FindBusinessOwnerDetailByUserID(ctx, userID)
+	businessOwner, err := s.businessOwnerRepo.FindBusinessOwnerDetailByUserID(ctx, userID)
 	if err != nil {
 		s.logger.Errorf("error finding business owner detail by user id %s: %v", userID, err.Error())
 		return nil, err
