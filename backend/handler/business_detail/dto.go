@@ -18,15 +18,15 @@ type BusinessAddressDTO struct {
 }
 
 type BusinessDetailDTO struct {
-	ID                 string             `json:"id,omitempty"`
-	OwnerID            string             `json:"owner_id,omitempty"`
-	BusinessName       string             `json:"business_name"`
-	BusinessPhoto      string             `json:"business_photo,omitempty"`
-	Address            BusinessAddressDTO `json:"address,omitempty"`
-	PANNumber          string             `json:"pan_number"`
-	RegistrationNumber string             `json:"registration_number"`
-	DetailsCompleted   bool               `json:"details_completed"`
-	KYCStatus          string             `json:"kyc_status"`
+	ID                 string              `json:"id,omitempty"`
+	OwnerID            string              `json:"owner_id,omitempty"`
+	BusinessName       string              `json:"business_name"`
+	BusinessPhoto      string              `json:"business_photo,omitempty"`
+	Address            *BusinessAddressDTO `json:"address,omitempty"`
+	PANNumber          string              `json:"pan_number"`
+	RegistrationNumber string              `json:"registration_number"`
+	DetailsCompleted   bool                `json:"details_completed"`
+	KYCStatus          string              `json:"kyc_status"`
 }
 
 type BusinessDetailCreateDTO struct {
@@ -74,7 +74,7 @@ func (d *BusinessDetailDTO) FromModel(model *models.BusinessDetail) *BusinessDet
 		KYCStatus:          model.KYCStatus,
 	}
 	if model.Address != nil {
-		res.Address = BusinessAddressDTO{
+		res.Address = &BusinessAddressDTO{
 			ID:        model.Address.ID,
 			Province:  model.Address.Province,
 			District:  model.Address.District,
