@@ -15,9 +15,9 @@ func NewHumaRouter(
 	logger framework.Logger,
 ) *HumaRouter {
 	logger.Info("Setting up Huma Router")
-	defaltConfig := huma.DefaultConfig("Sarathi", "v0.0.1")
-	defaltConfig.DocsPath = ""
-	api := humagin.New(router.Engine, defaltConfig)
+	defaultConfig := huma.DefaultConfig("Sarathi", "v0.0.1")
+	defaultConfig.DocsPath = ""
+	api := humagin.New(router.Engine, defaultConfig)
 
 	api.OpenAPI().Info.License = &huma.License{
 		Name: "MIT",
