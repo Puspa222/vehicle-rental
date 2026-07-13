@@ -4,34 +4,36 @@ import (
 	"net/http"
 
 	"github.com/Puspa222/vehicle-rental/backend/middlewares"
-	"github.com/Puspa222/vehicle-rental/backend/route"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/infrastructure"
 	"github.com/danielgtaylor/huma/v2"
 )
 
 type Route struct {
 	controller       *Controller
+	humaRouter       *infrastructure.HumaRouter
 	commonMiddleware *middlewares.CommonMiddleware
 }
 
 func NewRoute(
 	controller *Controller,
+	humaRouter *infrastructure.HumaRouter,
 	commonMiddleware *middlewares.CommonMiddleware,
 ) *Route {
 	return &Route{
 		controller:       controller,
+		humaRouter:       humaRouter,
 		commonMiddleware: commonMiddleware,
 	}
 }
 
 func RegisterRoute(
-	router *route.Router,
 	r *Route,
 ) {
 	protectedMiddlewares := r.commonMiddleware.GetProtectedMiddleware()
 	tags := []string{"Vehicle"}
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "create-vehicle",
 			Method:      http.MethodPost,
@@ -45,7 +47,7 @@ func RegisterRoute(
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "filter-vehicles",
 			Method:      http.MethodGet,
@@ -59,7 +61,7 @@ func RegisterRoute(
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "get-vehicle-by-id",
 			Method:      http.MethodGet,
@@ -72,7 +74,7 @@ func RegisterRoute(
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "update-vehicle",
 			Method:      http.MethodPut,
@@ -86,7 +88,7 @@ func RegisterRoute(
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "update-vehicle-available-number",
 			Method:      http.MethodPatch,
