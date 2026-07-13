@@ -1,6 +1,7 @@
 package business_detail
 
 import (
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 )
@@ -87,4 +88,31 @@ func (d *BusinessDetailDTO) FromModel(model *models.BusinessDetail) *BusinessDet
 		}
 	}
 	return res
+}
+
+type FilterBusinessDetailDTO struct {
+	common.SortOrder
+	common.Pagination
+	ID               string `query:"id"`
+	OwnerID          string `query:"owner_id"`
+	BusinessName     string `query:"business_name"`
+	Province         string `query:"province"`
+	District         string `query:"district"`
+	LocalBody        string `query:"local_body"`
+	KYCStatus        string `query:"kyc_status"`
+	DetailsCompleted *bool  `query:"details_completed"`
+}
+
+func (d *FilterBusinessDetailDTO) ToModel() models.FilterBusinessDetail {
+	return models.FilterBusinessDetail{
+		SortOrder:        d.SortOrder,
+		ID:               d.ID,
+		OwnerID:          d.OwnerID,
+		BusinessName:     d.BusinessName,
+		Province:         d.Province,
+		District:         d.District,
+		LocalBody:        d.LocalBody,
+		KYCStatus:        d.KYCStatus,
+		DetailsCompleted: d.DetailsCompleted,
+	}
 }

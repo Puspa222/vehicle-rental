@@ -3,6 +3,7 @@ package business_detail
 import (
 	"context"
 
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/repository"
@@ -79,4 +80,17 @@ func (s *Service) UpdateBusinessDetail(
 		return nil, err
 	}
 	return updatedDetail, nil
+}
+
+func (s *Service) FilterBusinessDetail(
+	ctx context.Context,
+	page, limit int,
+	filter models.FilterBusinessDetail,
+) (*common.PaginatedResult[models.BusinessDetail], error) {
+	pagination := &common.Pagination{
+		Page:  page,
+		Limit: limit,
+	}
+
+	return s.repo.FilterBusinessDetail(ctx, pagination, filter)
 }
