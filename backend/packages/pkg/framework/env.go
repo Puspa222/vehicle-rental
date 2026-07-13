@@ -27,6 +27,8 @@ type Env struct {
 	OTP_Gmail          string `konf:"OTP_GMAIL"`
 	GoogleMailPassword string `konf:"GOOGLE_MAIL_PASSWORD"`
 	CloudinaryURL      string `konf:"CLOUDINARY_URL"`
+
+	ValKeyURL string `konf:"VAL_KEY_URL"`
 }
 
 var globalEnv = Env{

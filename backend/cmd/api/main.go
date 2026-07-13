@@ -10,8 +10,8 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/handler"
 	"github.com/Puspa222/vehicle-rental/backend/middlewares"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/infrastructure"
 	"github.com/Puspa222/vehicle-rental/backend/repository"
-	"github.com/Puspa222/vehicle-rental/backend/route"
 	"github.com/Puspa222/vehicle-rental/backend/service"
 	"go.uber.org/fx"
 )
@@ -22,7 +22,6 @@ func main() {
 
 		fx.Provide(
 			database.NewDatabase,
-			route.NewRouter,
 		),
 
 		middlewares.Module,
@@ -40,7 +39,7 @@ func main() {
 
 func StartServer(
 	lifecycle fx.Lifecycle,
-	router *route.Router,
+	router *infrastructure.Router,
 ) {
 
 	server := &http.Server{

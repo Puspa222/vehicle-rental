@@ -4,37 +4,35 @@ import (
 	"net/http"
 
 	"github.com/Puspa222/vehicle-rental/backend/middlewares"
-	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
-	"github.com/Puspa222/vehicle-rental/backend/route"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/infrastructure"
 	"github.com/danielgtaylor/huma/v2"
 )
 
 type Route struct {
 	controller       *Controller
-	logger           framework.Logger
+	humaRouter       *infrastructure.HumaRouter
 	commonMiddleware *middlewares.CommonMiddleware
 }
 
 func NewRoute(
 	controller *Controller,
-	logger framework.Logger,
+	humaRouter *infrastructure.HumaRouter,
 	commonMiddleware *middlewares.CommonMiddleware,
 ) *Route {
 	return &Route{
-		controller,
-		logger,
-		commonMiddleware,
+		controller:       controller,
+		humaRouter:       humaRouter,
+		commonMiddleware: commonMiddleware,
 	}
 }
 
 func RegisterRoute(
-	router *route.Router,
-	route *Route,
+	r *Route,
 ) {
 
 	tags := []string{"Location"}
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "findAllProvinces",
 			Method:      http.MethodGet,
@@ -42,11 +40,11 @@ func RegisterRoute(
 			Summary:     "Find All Provinces",
 			Tags:        tags,
 		},
-		route.controller.HandleFindAllProvinces,
+		r.controller.HandleFindAllProvinces,
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "findAllDistrictsByProvinceID",
 			Method:      http.MethodGet,
@@ -54,11 +52,11 @@ func RegisterRoute(
 			Summary:     "Find All Districts By ProvinceID",
 			Tags:        tags,
 		},
-		route.controller.HandlerFindDistrictsByProvinceID,
+		r.controller.HandlerFindDistrictsByProvinceID,
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "findAllLocalBodiesByDistrictID",
 			Method:      http.MethodGet,
@@ -66,6 +64,6 @@ func RegisterRoute(
 			Summary:     "Find All LocalBodies By DistrictID",
 			Tags:        tags,
 		},
-		route.controller.HandlerFindLocalBodiesByDistrictID,
+		r.controller.HandlerFindLocalBodiesByDistrictID,
 	)
 }
