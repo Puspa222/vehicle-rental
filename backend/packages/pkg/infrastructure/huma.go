@@ -16,7 +16,7 @@ func NewHumaRouter(
 ) *HumaRouter {
 	logger.Info("Setting up Huma Router")
 	defaultConfig := huma.DefaultConfig("Sarathi", "v0.0.1")
-	defaultConfig.DocsPath = ""
+	defaultConfig.DocsPath = "/docs"
 	api := humagin.New(router.Engine, defaultConfig)
 
 	api.OpenAPI().Info.License = &huma.License{
