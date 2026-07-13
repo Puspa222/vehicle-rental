@@ -1,17 +1,15 @@
-package route
+package infrastructure
 
 import (
 	"time"
 
-	"github.com/danielgtaylor/huma/v2"
-	"github.com/danielgtaylor/huma/v2/adapters/humagin"
+	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
 
 type Router struct {
 	Engine *gin.Engine
-	API    huma.API
 }
 
 func NewRouter() *Router {
@@ -43,16 +41,11 @@ func NewRouter() *Router {
 		MaxAge:           12 * time.Hour,
 	}))
 
-	api := humagin.New(
-		engine,
-		huma.DefaultConfig(
-			"My API",
-			"1.0.0",
-		),
-	)
+	engine.Use(sentrygin.New(sentrygin.Options{
+		Repanic: true,
+	}))
 
 	return &Router{
 		Engine: engine,
-		API:    api,
 	}
 }

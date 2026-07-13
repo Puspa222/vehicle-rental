@@ -31,3 +31,9 @@ const (
 	KYCStatusApproved = "APPROVED"
 	KYCStatusRejected = "REJECTED"
 )
+
+const (
+	RateLimitLimitHeader     = "x-ratelimit-limit"
+	RateLimitRemainingHeader = "x-ratelimit-remaining"
+	RateLimitResetHeader     = "x-ratelimit-reset"
+)
