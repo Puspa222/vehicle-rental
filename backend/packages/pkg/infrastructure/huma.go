@@ -23,7 +23,7 @@ func NewHumaRouter(
 		Name: "MIT",
 		URL:  "https://opensource.org/licenses/MIT",
 	}
-	api.OpenAPI().Info.Description = "Sarathi Complete  API Collection."
+	api.OpenAPI().Info.Description = "Sarathi Complete API Collection."
 
 	return &HumaRouter{
 		api,

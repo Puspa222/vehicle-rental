@@ -1,6 +1,8 @@
 package infrastructure
 
 import (
+	"time"
+
 	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -15,7 +17,12 @@ func NewRouter() *Router {
 	engine := gin.Default()
 
 	engine.Use(cors.New(cors.Config{
-		AllowOrigins: []string{"*"},
+		AllowOrigins: []string{
+			"http://localhost:8081",
+			"http://localhost:19006",
+			"http://192.168.1.15:8081", // Replace with your PC IP if needed
+			"http://localhost:5173",    // Admin dashboard
+		},
 		AllowMethods: []string{
 			"GET",
 			"POST",
@@ -24,9 +31,16 @@ func NewRouter() *Router {
 			"DELETE",
 			"OPTIONS",
 		},
-		AllowHeaders:     []string{"*"},
+		AllowHeaders: []string{
+			"Origin",
+			"Content-Type",
+			"Accept",
+			"Authorization",
+		},
 		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
 	}))
+
 	engine.Use(sentrygin.New(sentrygin.Options{
 		Repanic: true,
 	}))
