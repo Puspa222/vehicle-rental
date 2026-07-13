@@ -81,6 +81,22 @@ func (r *BusinessDetailRepository) FindBusinessDetailByOwnerID(
 	return &detail, nil
 }
 
+func (r *BusinessDetailRepository) FindBusinessDetailByUserID(
+	ctx context.Context,
+	userID string,
+) (*models.BusinessDetail, error) {
+	var detail models.BusinessDetail
+	if err := r.db.
+		WithContext(ctx).
+		Joins("JOIN business_owner_details bod ON business_details.owner_id = bod.id").
+		Where("bod.user_id = ?", userID).
+		First(&detail).Error; err != nil {
+		r.logger.Error("[business_detail] error: FindBusinessDetailByUserID::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+	return &detail, nil
+}
+
 func (r *BusinessDetailRepository) FindBusinessDetailByID(
 	ctx context.Context,
 	id string,
@@ -141,6 +157,3 @@ func (r *BusinessDetailRepository) UpdateBusinessDetail(
 
 	return businessDetail, nil
 }
-
-
-

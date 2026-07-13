@@ -22,7 +22,8 @@ type BusinessDetail struct {
 
 	KYCStatus string `json:"kyc_status" gorm:"type:varchar(20);default:'PENDING';not null"`
 
-	Owner BusinessOwnerDetail `json:"owner,omitempty" gorm:"foreignKey:OwnerID;references:ID"`
+	Owner    BusinessOwnerDetail `json:"owner,omitempty" gorm:"foreignKey:OwnerID;references:ID"`
+	Vehicles []Vehicle           `json:"vehicles,omitempty" gorm:"foreignKey:BusinessID;references:ID"`
 }
 
 func (BusinessDetail) TableName() string {
