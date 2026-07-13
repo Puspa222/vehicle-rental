@@ -3,6 +3,7 @@ package business_detail
 import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
+	"github.com/Puspa222/vehicle-rental/backend/packages/models/enum"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 )
 
@@ -93,17 +94,22 @@ func (d *BusinessDetailDTO) FromModel(model *models.BusinessDetail) *BusinessDet
 type FilterBusinessDetailDTO struct {
 	common.SortOrder
 	common.Pagination
-	ID               string `query:"id"`
-	OwnerID          string `query:"owner_id"`
-	BusinessName     string `query:"business_name"`
-	Province         string `query:"province"`
-	District         string `query:"district"`
-	LocalBody        string `query:"local_body"`
-	KYCStatus        string `query:"kyc_status"`
-	DetailsCompleted *bool  `query:"details_completed"`
+	ID               string        `query:"id"`
+	OwnerID          string        `query:"owner_id"`
+	BusinessName     string        `query:"business_name"`
+	Province         string        `query:"province"`
+	District         string        `query:"district"`
+	LocalBody        string        `query:"local_body"`
+	KYCStatus        string        `query:"kyc_status"`
+	DetailsCompleted enum.BoolEnum `query:"details_completed" enum:"TRUE,FALSE"`
 }
 
 func (d *FilterBusinessDetailDTO) ToModel() models.FilterBusinessDetail {
+	var isDetailsCompleted *bool
+	if d.DetailsCompleted != "" {
+		val := d.DetailsCompleted.ToBool()
+		isDetailsCompleted = &val
+	}
 	return models.FilterBusinessDetail{
 		SortOrder:        d.SortOrder,
 		ID:               d.ID,
@@ -113,6 +119,6 @@ func (d *FilterBusinessDetailDTO) ToModel() models.FilterBusinessDetail {
 		District:         d.District,
 		LocalBody:        d.LocalBody,
 		KYCStatus:        d.KYCStatus,
-		DetailsCompleted: d.DetailsCompleted,
+		DetailsCompleted: isDetailsCompleted,
 	}
 }

@@ -87,7 +87,7 @@ func RegisterRoute(
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "filter-business-details",
 			Method:      http.MethodGet,
