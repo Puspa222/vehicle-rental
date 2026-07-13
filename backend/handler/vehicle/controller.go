@@ -125,6 +125,7 @@ func (c *Controller) HandleUpdateVehicle(
 
 	vehicle.Type = input.Body.Type
 	vehicle.FuelType = input.Body.FuelType
+	vehicle.Photos = input.Body.ToModel().Photos
 	vehicle.TotalNumber = input.Body.TotalNumber
 	vehicle.AvailableNumber = input.Body.AvailableNumber
 	vehicle.Company = input.Body.Company

@@ -111,7 +111,7 @@ func (d *VehicleDTO) FromModel(model *models.Vehicle) *VehicleDTO {
 		BusinessID:      utils.SafeDeref(model.BusinessID),
 		Type:            model.Type,
 		FuelType:        model.FuelType,
-		Photos:          model.Photos,
+		Photos:          []string(model.Photos),
 		TotalNumber:     model.TotalNumber,
 		AvailableNumber: model.AvailableNumber,
 		Company:         model.Company,
