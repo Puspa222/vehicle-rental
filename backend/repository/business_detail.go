@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
@@ -156,4 +158,59 @@ func (r *BusinessDetailRepository) UpdateBusinessDetail(
 	}
 
 	return businessDetail, nil
+}
+
+func (r *BusinessDetailRepository) FilterBusinessDetail(
+	ctx context.Context,
+	pagination *common.Pagination,
+	filter models.FilterBusinessDetail,
+) (*common.PaginatedResult[models.BusinessDetail], error) {
+
+	var (
+		businessDetails []models.BusinessDetail
+		total           int64
+	)
+
+	db := r.db.
+		WithContext(ctx).
+		Model(&models.BusinessDetail{}).
+		Preload("Address").
+		Preload("Owner").
+		Preload("Vehicles")
+
+	query, err := filter.GetQuery(db)
+	if err != nil {
+		r.logger.Error("[business_detail] error: FilterBusinessDetail::", err.Error())
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+
+	orderBy := filter.OrderBy
+	if orderBy == "" {
+		orderBy = "created_at"
+	}
+	ascDesc := common.AscDesc(strings.ToUpper(filter.AscDesc.String()))
+	if ascDesc.String() == "" {
+		ascDesc = common.DESC
+	}
+	sortOrder := fmt.Sprintf("%s %s", orderBy, ascDesc)
+
+	if err := query.
+		Where(query).
+		Limit(pagination.Limit).
+		Offset(pagination.Page * pagination.Limit).
+		Order(sortOrder).
+		Find(&businessDetails).
+		Offset(-1).
+		Limit(-1).
+		Count(&total).
+		Error; err != nil {
+		r.logger.Error("[business_detail] error: FilterBusinessDetail::", err.Error())
+		return nil, common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+
+	return &common.PaginatedResult[models.BusinessDetail]{
+		Total:   total,
+		Items:   businessDetails,
+		HasNext: (int(total) - pagination.Limit*(pagination.Page+1)) > 0,
+	}, nil
 }

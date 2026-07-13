@@ -85,4 +85,18 @@ func RegisterRoute(
 		},
 		r.controller.HandleUpdateBusinessDetail,
 	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "filter-business-details",
+			Method:      http.MethodGet,
+			Path:        "/business-details",
+			Summary:     "Filter Business Details",
+			Description: "Returns paginated business details.",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleFilterBusinessDetail,
+	)
 }
