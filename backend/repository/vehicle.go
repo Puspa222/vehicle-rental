@@ -93,6 +93,7 @@ func (r *VehicleRepository) FilterVehicle(
 	var total int64
 
 	dbQuery := r.db.
+		WithContext(ctx).
 		Model(&models.Vehicle{}).
 		Preload("Business")
 
@@ -104,8 +105,7 @@ func (r *VehicleRepository) FilterVehicle(
 
 	sortOrder := fmt.Sprintf("%s %s", f.GetOrderBy(), f.GetAscDesc())
 
-	if err := dbQuery.
-		Where(query).
+	if err := query.
 		Order(sortOrder).
 		Limit(pagination.Limit).
 		Offset(pagination.Page * pagination.Limit).

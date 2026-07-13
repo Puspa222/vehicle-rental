@@ -93,12 +93,12 @@ func (s *Service) validateVehicleUpdatePermission(
 	userID string,
 	vehicleID string,
 ) (*models.Vehicle, error) {
-	vehicle, err := s.GetVehicleByID(ctx, vehicleID)
+	vehicle, err := s.repo.GetVehicleByID(ctx, vehicleID)
 	if err != nil {
 		s.logger.Errorf("error getting vehicle by id: %v", err)
 		return nil, err
 	}
-	if vehicle.Business.Owner.UserID != userID {
+	if vehicle.Business == nil || vehicle.Business.Owner.UserID != userID {
 		return nil, domainerror.ErrForbidden
 	}
 	return vehicle, nil
