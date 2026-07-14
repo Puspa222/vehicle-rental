@@ -66,7 +66,7 @@ export default function PartnerLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="business_profile"
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, focused }) => (

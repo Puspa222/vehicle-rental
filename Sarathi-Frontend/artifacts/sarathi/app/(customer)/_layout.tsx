@@ -63,7 +63,7 @@ export default function CustomerLayout() {
         }}
       />
       {/* Non-tab screens */}
-      <Tabs.Screen name="rental" options={{ href: null }} />
+      {/* <Tabs.Screen name="rental" options={{ href: null }} /> */}
     </Tabs>
   );
 }

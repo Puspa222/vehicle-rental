@@ -31,7 +31,7 @@ async function request<T>(
   method: string,
   path: string,
   body?: unknown,
-  authenticated = false,
+  authenticated = true,
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -84,6 +84,16 @@ export const api = {
       request<User>('GET', `/users/${id}`, undefined, true),
   },
 
+ businessApi : {
+  getById: (id: string) =>
+    request<BusinessDetail>(
+      'GET',
+      `/users/${id}`,
+      undefined,
+      true,
+    ),
+},
+
   business: {
     getMe: () =>
       request<BusinessDetail>('GET', '/business-details/me', undefined, true),
@@ -94,6 +104,8 @@ export const api = {
     create: (data: {
       business_name: string;
       pan_number: string;
+      pan_photo: string;
+      registration_photo: string;
       registration_number: string;
       business_photo?: string;
       address: {
@@ -189,32 +201,75 @@ export const api = {
   },
 };
 
-// Cloudinary upload helper
 export async function uploadToCloudinary(uri: string): Promise<string> {
-  const cloudName = process.env['EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME'] || '';
-  const uploadPreset =
-    process.env['EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET'] || '';
+  try {
+    let fileData: string | Blob;
+    let fileName = 'upload.jpg';
+    let mimeType = 'image/jpeg';
+    
+    // Handle blob URLs (web) - convert to base64
+    if (uri.startsWith('blob:')) {
+      const response = await fetch(uri);
+      const blob = await response.blob();
+      mimeType = blob.type || 'image/jpeg';
+      
+      // Convert blob to base64
+      const reader = new FileReader();
+      const base64 = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          // Extract base64 data (remove data URL prefix)
+          const base64Data = result.split(',')[1];
+          resolve(base64Data);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      
+      // Send as data URL format
+      fileData = `data:${mimeType};base64,${base64}`;
+    } else {
+      // For native, use the uri directly
+      fileData = {
+        uri: uri,
+        name: fileName,
+        type: mimeType,
+      } as any;
+    }
 
-  if (!cloudName || !uploadPreset) {
-    throw new Error(
-      'Cloudinary not configured. Set EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME and EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET.',
+    const formData = new FormData();
+    
+    if (typeof fileData === 'string') {
+      // For base64 string (web)
+      formData.append('file', fileData);
+    } else {
+      // For native file object
+      formData.append('file', fileData);
+    }
+    
+    formData.append('upload_preset', 'sarathi');
+
+    console.log('Uploading to Cloudinary...');
+
+    const response = await fetch(
+      'https://api.cloudinary.com/v1_1/hg3frgnw/image/upload',
+      {
+        method: 'POST',
+        body: formData,
+      }
     );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error('Cloudinary error:', data);
+      throw new Error(data.error?.message || 'Upload failed');
+    }
+
+    console.log('Upload successful:', data.secure_url);
+    return data.secure_url;
+  } catch (error) {
+    console.error('Upload error:', error);
+    throw error;
   }
-
-  const formData = new FormData();
-  formData.append('file', {
-    uri,
-    type: 'image/jpeg',
-    name: 'upload.jpg',
-  } as unknown as Blob);
-  formData.append('upload_preset', uploadPreset);
-
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-    { method: 'POST', body: formData },
-  );
-
-  if (!response.ok) throw new Error('Image upload failed');
-  const data = (await response.json()) as { secure_url: string };
-  return data.secure_url;
 }

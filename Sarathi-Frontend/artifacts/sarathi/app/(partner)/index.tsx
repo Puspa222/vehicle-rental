@@ -29,13 +29,13 @@ export default function PartnerHomeScreen() {
 
   const { data: business, isLoading: bizLoading, error: bizError, refetch: refetchBiz } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.business.getMe(),
+    queryFn: () => api.businessApi.getById(user!.id),
     retry: 1,
   });
 
   const { data: vehiclesData, isLoading: vehLoading, refetch: refetchVeh } = useQuery({
     queryKey: ['vehicles-mine', business?.id],
-    queryFn: () => api.vehicles.list({ business_id: business?.id ?? '' }),
+    queryFn: () => api.vehicles.list({ page:"1", limit: "30",business_id: business?.id ?? '' }),
     enabled: !!business?.id && business.kyc_status === 'APPROVED',
   });
 

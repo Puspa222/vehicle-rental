@@ -31,20 +31,11 @@ export default function CustomerProfileScreen() {
     .toUpperCase()
     .slice(0, 2);
 
-  async function handleLogout() {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: async () => {
-          try { await api.auth.logout(); } catch {}
-          await logout();
-          router.replace('/(auth)/welcome');
-        },
-      },
-    ]);
-  }
+async function handleLogout() {
+  await logout();
+  router.replace('/(auth)/welcome');
+}
+
 
   const menuItems = [
     { icon: 'heart-outline' as const, label: 'Saved Vehicles', onPress: () => {} },

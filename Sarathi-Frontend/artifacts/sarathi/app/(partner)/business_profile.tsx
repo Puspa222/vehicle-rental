@@ -33,24 +33,14 @@ export default function PartnerProfileScreen() {
 
   const { data: business } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.business.getMe(),
+    queryFn: () => api.businessApi.getById(user!.id),
     retry: 1,
   });
 
-  async function handleLogout() {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: async () => {
-          try { await api.auth.logout(); } catch {}
-          await logout();
-          router.replace('/(auth)/welcome');
-        },
-      },
-    ]);
-  }
+async function handleLogout() {
+  await logout();
+  router.replace('/(auth)/welcome');
+}
 
   const initials = (user?.full_name ?? 'U')
     .split(' ')

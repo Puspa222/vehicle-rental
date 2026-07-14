@@ -34,7 +34,7 @@ export default function CustomerHomeScreen() {
   const [category, setCategory] = useState('All');
   const [refreshing, setRefreshing] = useState(false);
 
-  const params: Record<string, string> = {};
+  const params: Record<string, string> = {page :"1", limit: "20"};
   if (category !== 'All') params['type'] = category;
 
   const { data, isLoading, refetch } = useQuery({
