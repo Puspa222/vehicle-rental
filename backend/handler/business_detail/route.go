@@ -4,34 +4,36 @@ import (
 	"net/http"
 
 	"github.com/Puspa222/vehicle-rental/backend/middlewares"
-	"github.com/Puspa222/vehicle-rental/backend/route"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/infrastructure"
 	"github.com/danielgtaylor/huma/v2"
 )
 
 type Route struct {
 	controller       *Controller
+	humaRouter       *infrastructure.HumaRouter
 	commonMiddleware *middlewares.CommonMiddleware
 }
 
 func NewRoute(
 	controller *Controller,
+	humaRouter *infrastructure.HumaRouter,
 	commonMiddleware *middlewares.CommonMiddleware,
 ) *Route {
 	return &Route{
-		controller,
-		commonMiddleware,
+		controller:       controller,
+		humaRouter:       humaRouter,
+		commonMiddleware: commonMiddleware,
 	}
 }
 
 func RegisterRoute(
-	router *route.Router,
 	r *Route,
 ) {
 	protectedMiddlewares := r.commonMiddleware.GetProtectedMiddleware()
 	tags := []string{"Business Details"}
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "create-business-details",
 			Method:      http.MethodPost,
@@ -45,7 +47,7 @@ func RegisterRoute(
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "get-business-details",
 			Method:      http.MethodGet,
@@ -58,7 +60,7 @@ func RegisterRoute(
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "get-business-details-by-id",
 			Method:      http.MethodGet,
@@ -71,7 +73,7 @@ func RegisterRoute(
 	)
 
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "update-business-details",
 			Method:      http.MethodPut,
@@ -82,5 +84,19 @@ func RegisterRoute(
 			Middlewares: protectedMiddlewares,
 		},
 		r.controller.HandleUpdateBusinessDetail,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "filter-business-details",
+			Method:      http.MethodGet,
+			Path:        "/business-details",
+			Summary:     "Filter Business Details",
+			Description: "Returns paginated business details.",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleFilterBusinessDetail,
 	)
 }
