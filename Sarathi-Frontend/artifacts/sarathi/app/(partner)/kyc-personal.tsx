@@ -40,35 +40,43 @@ export default function KycPersonalScreen() {
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
   const botPad = Platform.OS === 'web' ? 34 : insets.bottom;
 
-  async function pickImage(side: 'front' | 'back') {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.8,
-    });
-    if (result.canceled) return;
-    const uri = result.assets[0]!.uri;
+ async function pickImage(side: 'front' | 'back') {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ImagePicker.MediaTypeOptions.Images,
+    quality: 0.8,
+    // For web, these options help
+    allowsEditing: false,
+    aspect: undefined,
+  });
+  
+  if (result.canceled) return;
+  
+  const asset = result.assets[0];
+  const uri = asset.uri;
+  
+  console.log('Picked image:', {
+    uri: uri,
+    type: asset.type,
+    mimeType: asset.mimeType,
+    fileName: asset.fileName,
+    width: asset.width,
+    height: asset.height,
+  });
+
+  // Upload the image
+  try {
+    const url = await uploadToCloudinary(uri);
+    console.log('Uploaded to Cloudinary:', url);
+    
     if (side === 'front') {
-      setUploadingFront(true);
-      try {
-        const url = await uploadToCloudinary(uri);
-        setCitizenshipFront(url);
-      } catch (e: unknown) {
-        Alert.alert('Upload Failed', e instanceof Error ? e.message : 'Failed to upload image');
-      } finally {
-        setUploadingFront(false);
-      }
+      setCitizenshipFront(url);
     } else {
-      setUploadingBack(true);
-      try {
-        const url = await uploadToCloudinary(uri);
-        setCitizenshipBack(url);
-      } catch (e: unknown) {
-        Alert.alert('Upload Failed', e instanceof Error ? e.message : 'Failed to upload image');
-      } finally {
-        setUploadingBack(false);
-      }
+      setCitizenshipBack(url);
     }
+  } catch (error) {
+    Alert.alert('Upload Failed', error instanceof Error ? error.message : 'Failed to upload image');
   }
+}
 
   function validate() {
     const errs: Record<string, string> = {};
@@ -86,6 +94,7 @@ export default function KycPersonalScreen() {
     if (!validate()) return;
     setLoading(true);
     try {
+      // Match the API schema exactly
       await api.owner.create({
         first_name: firstName.trim(),
         middle_name: middleName.trim() || undefined,
