@@ -17,9 +17,11 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    security_opt:
+      - apparmor:unconfined
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER}" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -47,12 +49,19 @@ services:
     volumes:
       - ./ai_services:/app:Z
 
+    security_opt:
+      - apparmor:unconfined
+
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       DB_NAME: ${DB_NAME}
+      # URL of the Go backend — used by fetch_details and to save AI results
+      BACKEND_URL: ${BACKEND_URL:-http://host.docker.internal:8000}
+      # A long-lived admin JWT so the AI service can call protected endpoints
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
 
     networks:
       - rental_network

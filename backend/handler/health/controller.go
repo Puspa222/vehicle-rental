@@ -21,7 +21,7 @@ func (c *Controller) Health(
 	return &common.Response[HealthResponse]{
 		Body: HealthResponse{
 			Status:    "ok",
-			Service:   "go-backend-boilerplate",
+			Service:   "lets gooooo sarathi. You are healthy💪💪💪",
 			Timestamp: time.Now().UTC().Format(time.RFC3339),
 		},
 	}, nil

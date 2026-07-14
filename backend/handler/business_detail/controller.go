@@ -149,3 +149,41 @@ func (c *Controller) HandleUpdateBusinessDetail(
 		Body: utils.SafeDeref(res.FromModel(updatedDetail)),
 	}, nil
 }
+
+func (c *Controller) HandleFilterBusinessDetail(
+	ctx context.Context,
+	input *FilterBusinessDetailDTO,
+) (*common.Response[common.PaginatedResult[BusinessDetailDTO]], error) {
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+	page := input.GetPage()
+	limit := input.GetLimit()
+	filter := input.ToModel()
+
+	result, err := c.service.FilterBusinessDetail(
+		ctx,
+		page,
+		limit,
+		filter,
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	items := make([]BusinessDetailDTO, 0, len(result.Items))
+
+	for _, business := range result.Items {
+		dto := BusinessDetailDTO{}
+		items = append(items, utils.SafeDeref(dto.FromModel(&business)))
+	}
+
+	return &common.Response[common.PaginatedResult[BusinessDetailDTO]]{
+		Body: common.PaginatedResult[BusinessDetailDTO]{
+			Total:   result.Total,
+			Items:   items,
+			HasNext: result.HasNext,
+		},
+	}, nil
+}

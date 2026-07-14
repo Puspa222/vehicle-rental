@@ -20,7 +20,7 @@ type BusinessOwnerDetail struct {
 	CitizenshipFront string `json:"citizenship_front" gorm:"type:text"`
 	CitizenshipBack  string `json:"citizenship_back" gorm:"type:text"`
 
-	User User `json:"user,omitempty" gorm:"foreignKey:UserID;references:ID"`
+	User           User `json:"user,omitempty" gorm:"foreignKey:UserID;references:ID"`
 }
 
 func (BusinessOwnerDetail) TableName() string {

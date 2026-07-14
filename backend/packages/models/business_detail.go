@@ -1,6 +1,8 @@
 package models
 
 import (
+	"strings"
+
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/types/postgres"
 	"gorm.io/gorm"
@@ -22,7 +24,8 @@ type BusinessDetail struct {
 
 	KYCStatus string `json:"kyc_status" gorm:"type:varchar(20);default:'PENDING';not null"`
 
-	Owner BusinessOwnerDetail `json:"owner,omitempty" gorm:"foreignKey:OwnerID;references:ID"`
+	Owner    BusinessOwnerDetail `json:"owner,omitempty" gorm:"foreignKey:OwnerID;references:ID"`
+	Vehicles []Vehicle           `json:"vehicles,omitempty" gorm:"foreignKey:BusinessID;references:ID"`
 }
 
 func (BusinessDetail) TableName() string {
@@ -41,4 +44,90 @@ func (b *BusinessDetail) BeforeCreate(tx *gorm.DB) error {
 
 	b.ID = id
 	return nil
+}
+
+type FilterBusinessDetail struct {
+	common.SortOrder
+	common.Pagination
+	ID               string `query:"id"`
+	OwnerID          string `query:"owner_id"`
+	BusinessName     string `query:"business_name"`
+	Province         string `query:"province"`
+	District         string `query:"district"`
+	LocalBody        string `query:"local_body"`
+	KYCStatus        string `query:"kyc_status"`
+	DetailsCompleted *bool  `query:"details_completed"`
+}
+
+func (f FilterBusinessDetail) GetOrderBy() string {
+	switch f.SortOrder.OrderBy {
+	case "business_name":
+		return "business_name"
+	case "kyc_status":
+		return "kyc_status"
+	case "created_at":
+		return "created_at"
+	case "updated_at":
+		return "updated_at"
+	default:
+		return "updated_at"
+	}
+}
+
+func (f FilterBusinessDetail) GetQuery(query *gorm.DB) (*gorm.DB, error) {
+	if f.ID != "" {
+		query = query.Where("business_details.id = ?", f.ID)
+	}
+
+	if f.OwnerID != "" {
+		query = query.Where("business_details.owner_id = ?", f.OwnerID)
+	}
+
+	if strings.TrimSpace(f.BusinessName) != "" {
+		query = query.Where(
+			"business_details.business_name ILIKE ?",
+			"%"+strings.TrimSpace(f.BusinessName)+"%",
+		)
+	}
+
+	if f.KYCStatus != "" {
+		query = query.Where("business_details.kyc_status = ?", f.KYCStatus)
+	}
+
+	if f.DetailsCompleted != nil {
+		query = query.Where("business_details.details_completed = ?", *f.DetailsCompleted)
+	}
+
+	// Join address table only when address filters are used.
+	if strings.TrimSpace(f.Province) != "" ||
+		strings.TrimSpace(f.District) != "" ||
+		strings.TrimSpace(f.LocalBody) != "" {
+
+		query = query.Joins(
+			"LEFT JOIN business_address ON business_address.business_detail_id = business_details.id",
+		)
+
+		if strings.TrimSpace(f.Province) != "" {
+			query = query.Where(
+				"business_address.province ILIKE ?",
+				"%"+strings.TrimSpace(f.Province)+"%",
+			)
+		}
+
+		if strings.TrimSpace(f.District) != "" {
+			query = query.Where(
+				"business_address.district ILIKE ?",
+				"%"+strings.TrimSpace(f.District)+"%",
+			)
+		}
+
+		if strings.TrimSpace(f.LocalBody) != "" {
+			query = query.Where(
+				"business_address.local_body ILIKE ?",
+				"%"+strings.TrimSpace(f.LocalBody)+"%",
+			)
+		}
+	}
+
+	return query, nil
 }

@@ -1,28 +1,30 @@
 package health
 
 import (
-	"github.com/Puspa222/vehicle-rental/backend/route"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/infrastructure"
 	"github.com/danielgtaylor/huma/v2"
 )
 
 type Route struct {
 	controller *Controller
+	humaRouter *infrastructure.HumaRouter
 }
 
 func NewRoute(
 	controller *Controller,
+	humaRouter *infrastructure.HumaRouter,
 ) *Route {
 	return &Route{
-		controller: controller,
+		controller,
+		humaRouter,
 	}
 }
 
 func RegisterRoute(
-	router *route.Router,
-	route *Route,
+	r *Route,
 ) {
 	huma.Register(
-		router.API,
+		r.humaRouter.API,
 		huma.Operation{
 			OperationID: "health-check",
 			Method:      "GET",
@@ -30,6 +32,6 @@ func RegisterRoute(
 			Summary:     "Health Check",
 			Tags:        []string{"Health"},
 		},
-		route.controller.Health,
+		r.controller.Health,
 	)
 }
