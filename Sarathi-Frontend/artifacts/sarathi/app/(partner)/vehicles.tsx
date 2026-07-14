@@ -18,18 +18,19 @@ import { useColors } from '@/hooks/useColors';
 import { api } from '@/lib/api';
 import VehicleCard from '@/components/VehicleCard';
 import type { Vehicle } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
 
 export default function VehiclesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useColors();
-
+  const { user } = useAuth();
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
   const botPad = Platform.OS === 'web' ? 84 : insets.bottom + 70;
 
   const { data: business } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.business.getMe(),
+    queryFn: () => api.businessApi.getById(user!.id),
     retry: 1,
   });
 
