@@ -12,15 +12,11 @@ import (
 )
 
 var Module = fx.Options(
-	authorization.Module,
-	business_detail.Module,
-	business_owner_detail.Module,
-	location.Module,
-	vehicle.Module,
-	authorization.Module,
-	business_owner_detail.Module,
-	business_detail.Module,
-	location.Module,
-	vehicle.Module,
 	ai_summary.Module,
+	authorization.Module,
+	business_detail.Module,
+	business_owner_detail.Module,
+	location.Module,
+	user.Module,
+	vehicle.Module,
 )
