@@ -25,6 +25,14 @@ CREATE TABLE "public"."signup_pending"(
     "expires_at" timestamptz NOT NULL
 );
 
+CREATE TABLE public.forgot_password (
+    id character varying(16) PRIMARY KEY,
+    email varchar(100) NOT NULL UNIQUE,
+    otp_hash varchar(255) NOT NULL,
+    expires_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE "public"."role_permissions" (
     "id" VARCHAR(16) PRIMARY KEY,
     "role" VARCHAR(20) NOT NULL,

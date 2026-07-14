@@ -89,3 +89,13 @@ type RefreshTokenRequest struct {
 type RefreshAccessTokenResponse struct {
 	AccessToken string `json:"access_token"`
 }
+
+type ForgotPasswordInitRequest struct {
+	Email string `json:"email" required:"true"`
+}
+
+type ForgotPasswordRequest struct {
+	Email       string `json:"email" required:"true"`
+	OTP         string `json:"otp" required:"true"`
+	NewPassword string `json:"new_password" required:"true"`
+}

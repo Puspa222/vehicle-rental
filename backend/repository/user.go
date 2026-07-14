@@ -8,6 +8,7 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type UserRepository struct {
@@ -153,4 +154,55 @@ func (r *UserRepository) GetSignupPendingRequest(ctx context.Context, email stri
 		return nil, common.HandleDBError(err, domainerror.ErrUser)
 	}
 	return &s, nil
+}
+
+func (r *UserRepository) UpsertForgotPassword(
+	ctx context.Context,
+	m *models.ForgotPassword,
+) error {
+	if err := r.db.
+		WithContext(ctx).
+		Model(&models.ForgotPassword{}).
+		Clauses(clause.OnConflict{
+			Columns: []clause.Column{
+				{Name: "email"},
+			},
+			DoUpdates: clause.AssignmentColumns([]string{
+				"otp_hash",
+				"expires_at",
+			}),
+		}).
+		Where("email = ?", m.Email).
+		Create(m).Error; err != nil {
+		r.logger.Error("[user] error: ForgotPasswordInit::", err)
+		return common.HandleDBError(err, domainerror.ErrUser)
+	}
+	return nil
+}
+
+func (r *UserRepository) FindForgotPassword(
+	ctx context.Context,
+	email string,
+) (*models.ForgotPassword, error) {
+	var f models.ForgotPassword
+	if err := r.db.WithContext(ctx).
+		Where("email = ?", email).
+		First(&f).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, nil
+		}
+		r.logger.Error("[user] error: FindForgotPassword::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrUser)
+	}
+	return &f, nil
+}
+
+func (r *UserRepository) DeleteForgotPassword(ctx context.Context, id string) error {
+	if err := r.db.
+		Where("id = ?", id).
+		Delete(&models.ForgotPassword{}).Error; err != nil {
+		r.logger.Error("[user] error: DeleteForgotPassword:: ", err)
+		return common.HandleDBError(err, domainerror.ErrUser)
+	}
+	return nil
 }

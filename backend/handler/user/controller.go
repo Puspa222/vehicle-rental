@@ -12,6 +12,7 @@ import (
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	"github.com/Puspa222/vehicle-rental/backend/service/user"
@@ -46,19 +47,8 @@ func CheckPasswordHash(password, hash string) bool {
 	return err == nil
 }
 
-func (c *Controller) sendEmail(email, otp string) error {
-	host := "smtp.gmail.com"
-	port := "465" // 💡 Implicit TLS Port
-	address := host + ":" + port
-
-	auth := smtp.PlainAuth(
-		"",
-		c.env.OTP_Gmail,
-		c.env.GoogleMailPassword,
-		host,
-	)
-
-	message := []byte(fmt.Sprintf(
+func (c *Controller) buildOTPMessageForEmail(email, otp string) []byte {
+	return []byte(fmt.Sprintf(
 		"From: Sarathi <%s>\r\n"+
 			"To: %s\r\n"+
 			"Subject: Sarathi Verification Code\r\n"+
@@ -76,6 +66,40 @@ func (c *Controller) sendEmail(email, otp string) error {
 		email,
 		otp,
 	))
+}
+
+func (c *Controller) buildForgotPasswordOTPMessageForEmail(email, otp string) []byte {
+	return []byte(fmt.Sprintf(
+		"From: Sarathi <%s>\r\n"+
+			"To: %s\r\n"+
+			"Subject: Sarathi Forgot Password Code\r\n"+
+			"MIME-Version: 1.0\r\n"+
+			"Content-Type: text/plain; charset=\"UTF-8\"\r\n"+
+			"\r\n"+
+			"Hello,\r\n\r\n"+
+			"You requested to forgot password in Sarathi.\r\n\r\n"+
+			"Your One-Time Password (OTP) is: %s\r\n\r\n"+
+			"This code will expire in 4 minutes.\r\n\r\n"+
+			"If you did not request this, please ignore this email.\r\n\r\n"+
+			"Regards,\r\n"+
+			"Sarathi Team\r\n",
+		c.env.OTP_Gmail,
+		email,
+		otp,
+	))
+}
+
+func (c *Controller) sendOTPEmail(email string, message []byte) error {
+	host := "smtp.gmail.com"
+	port := "465" // 💡 Implicit TLS Port
+	address := host + ":" + port
+
+	auth := smtp.PlainAuth(
+		"",
+		c.env.OTP_Gmail,
+		c.env.GoogleMailPassword,
+		host,
+	)
 
 	tlsConfig := &tls.Config{
 		InsecureSkipVerify: false,
@@ -166,7 +190,7 @@ func (c *Controller) HandleSignupInit(
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
 	}
 	signupPendingModel.OTPHash = hashedOTP
-	signupPendingModel.ExpiresAt = time.Now().Add(2 * time.Minute)
+	signupPendingModel.ExpiresAt = time.Now().Add(4 * time.Minute)
 
 	existingSignupPending, err := c.service.FindSignupPendingRequest(ctx, input.Body.Email)
 	if err != nil {
@@ -177,7 +201,12 @@ func (c *Controller) HandleSignupInit(
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
-		go c.sendEmail(signupPendingModel.Email, otp)
+		message := c.buildOTPMessageForEmail(signupPendingModel.Email, otp)
+		go func() {
+			if err := c.sendOTPEmail(signupPendingModel.Email, message); err != nil {
+				c.logger.Error(err)
+			}
+		}()
 		return &common.Response[SignupInitResponse]{
 			Body: SignupInitResponse{
 				Message: "OTP Sent Successfully",
@@ -191,7 +220,12 @@ func (c *Controller) HandleSignupInit(
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
-		go c.sendEmail(signupPendingModel.Email, otp)
+		message := c.buildOTPMessageForEmail(signupPendingModel.Email, otp)
+		go func() {
+			if err := c.sendOTPEmail(signupPendingModel.Email, message); err != nil {
+				c.logger.Error(err)
+			}
+		}()
 	}
 	return &common.Response[SignupInitResponse]{
 		Body: SignupInitResponse{
@@ -326,6 +360,9 @@ func (c *Controller) HandleLogout(
 ) (*common.ResponseWithCookie[common.MessageOnly], error) {
 
 	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
 	if err := c.service.Logout(ctx, userID); err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
@@ -406,5 +443,100 @@ func (c *Controller) HandleRefreshAccessToken(
 	return &common.ResponseWithCookie[RefreshAccessTokenResponse]{
 		Body:      resp,
 		SetCookie: cookie,
+	}, nil
+}
+
+func (c *Controller) HandleForgotPasswordInit(
+	ctx context.Context,
+	input *common.Request[ForgotPasswordInitRequest],
+) (*common.Response[common.MessageOnly], error) {
+	user, err := c.service.FindUserByEmail(ctx, input.Body.Email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	//not showing user doesn't exist error since hackers might know this info, and preventing to go further
+	if user == nil {
+		return &common.Response[common.MessageOnly]{
+			Body: common.MessageOnly{
+				Message: "OTP sent successfully.",
+			},
+		}, nil
+	}
+	forgotPasswordOTP, err := c.GenerateOtp()
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	hashedOTP, err := HashPassword(forgotPasswordOTP)
+	if err != nil {
+		c.logger.Error("[user] error: HashOTP ::", err)
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	}
+	forgotPasswordModel := models.ForgotPassword{}
+	forgotPasswordModel.Email = input.Body.Email
+	forgotPasswordModel.OTPHash = hashedOTP
+	forgotPasswordModel.ExpiresAt = time.Now().Add(4 * time.Minute)
+	if err := c.service.UpsertForgotPassword(ctx, &forgotPasswordModel); err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	}
+	message := c.buildForgotPasswordOTPMessageForEmail(input.Body.Email, forgotPasswordOTP)
+	go func() {
+		if err := c.sendOTPEmail(input.Body.Email, message); err != nil {
+			c.logger.Error(err)
+		}
+	}()
+	return &common.Response[common.MessageOnly]{
+		Body: common.MessageOnly{
+			Message: "OTP sent successfully.",
+		},
+	}, nil
+}
+
+func (c *Controller) HandleForgotPassword(
+	ctx context.Context,
+	input *common.Request[ForgotPasswordRequest],
+) (*common.Response[common.MessageOnly], error) {
+	if input.Body.Email == "" || input.Body.OTP == "" || input.Body.NewPassword == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
+	}
+	email := input.Body.Email
+	otp := input.Body.OTP
+	user, err := c.service.FindUserByEmail(ctx, email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	//not showing user doesn't exist error since hackers might know this info, and preventing to go further
+	if user == nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidOTP)
+	}
+	forgotPassword, err := c.service.FindForgotPassword(ctx, email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if forgotPassword == nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrForgotPasswordInitNotFount)
+	}
+	if forgotPassword.ExpiresAt.Before(time.Now()) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrOTPExpired)
+	}
+	if !CheckPasswordHash(otp, forgotPassword.OTPHash) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidOTP)
+	}
+	hashedPassword, err := HashPassword(input.Body.NewPassword)
+	if err != nil {
+		c.logger.Error("[user] error: HashPassword ::", err)
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	}
+	user.Password = hashedPassword
+	user.RefreshToken = ""
+	if err := c.service.UpdateUser(ctx, user); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if err := c.service.ResetPassword(ctx, user, forgotPassword.ID); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	return &common.Response[common.MessageOnly]{
+		Body: common.MessageOnly{
+			Message: "Password Reset Successfully",
+		},
 	}, nil
 }
