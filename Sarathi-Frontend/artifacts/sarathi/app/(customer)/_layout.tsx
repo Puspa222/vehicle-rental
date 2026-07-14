@@ -54,16 +54,16 @@ export default function CustomerLayout() {
         }}
       />
       <Tabs.Screen
-        name="business_profile"
+        name="profile"
         options={{
-          title: 'Business Profile',
+          title: 'Profile',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} size={24} color={color} />
           ),
         }}
       />
       {/* Non-tab screens */}
-      <Tabs.Screen name="rental" options={{ href: null }} />
+      {/* <Tabs.Screen name="rental" options={{ href: null }} /> */}
     </Tabs>
   );
 }

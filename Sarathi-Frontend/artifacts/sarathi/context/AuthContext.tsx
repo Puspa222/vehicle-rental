@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { User } from '@/lib/types';
 import { TOKEN_KEY, setToken, clearToken } from '@/lib/api';
 
+
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;

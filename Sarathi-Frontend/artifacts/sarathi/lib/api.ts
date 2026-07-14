@@ -31,7 +31,7 @@ async function request<T>(
   method: string,
   path: string,
   body?: unknown,
-  authenticated = false,
+  authenticated = true,
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -88,7 +88,7 @@ export const api = {
   getById: (id: string) =>
     request<BusinessDetail>(
       'GET',
-      `/business-details/${id}`,
+      `/users/${id}`,
       undefined,
       true,
     ),
@@ -198,33 +198,33 @@ export const api = {
       ),
   },
 };
-
-// Cloudinary upload helper
 export async function uploadToCloudinary(uri: string): Promise<string> {
-  const cloudName = process.env['EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME'] || '';
-  const uploadPreset =
-    process.env['EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET'] || '';
-
-  if (!cloudName || !uploadPreset) {
-    throw new Error(
-      'Cloudinary not configured. Set EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME and EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET.',
-    );
-  }
-
   const formData = new FormData();
+
   formData.append('file', {
     uri,
-    type: 'image/jpeg',
     name: 'upload.jpg',
-  } as unknown as Blob);
-  formData.append('upload_preset', uploadPreset);
+    type: 'image/jpeg',
+  } as any);
+
+  formData.append('upload_preset', 'sarathi');
 
   const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-    { method: 'POST', body: formData },
+    'https://api.cloudinary.com/v1_1/hg3frgnw/image/upload',
+    {
+      method: 'POST',
+      body: formData,
+      // Do NOT set the Content-Type header.
+    }
   );
 
-  if (!response.ok) throw new Error('Image upload failed');
-  const data = (await response.json()) as { secure_url: string };
+  const data = await response.json();
+
+  if (!response.ok) {
+    console.log(data);
+    throw new Error(data.error?.message ?? 'Upload failed');
+  }
+
   return data.secure_url;
 }
+
