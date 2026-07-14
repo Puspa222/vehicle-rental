@@ -126,3 +126,20 @@ CREATE TABLE "public"."vehicle" (
     SET NULL
 );
 CREATE INDEX "idx_vehicle_deleted_at" ON "public"."vehicle" ("deleted_at");
+
+CREATE TABLE "public"."ai_summary" (
+    "id"          character varying(16) NOT NULL,
+    "created_at"  timestamptz NULL,
+    "updated_at"  timestamptz NULL,
+    "deleted_at"  timestamptz NULL,
+    "business_id" character varying(16) NOT NULL,
+    "answer"      TEXT NOT NULL,
+    "summary"     jsonb NOT NULL DEFAULT '[]',
+    PRIMARY KEY ("id"),
+    CONSTRAINT "uq_ai_summary_business" UNIQUE ("business_id"),
+    CONSTRAINT "fk_ai_summary_business_details"
+        FOREIGN KEY ("business_id")
+        REFERENCES "public"."business_details" ("id")
+        ON UPDATE CASCADE ON DELETE CASCADE
+);
+CREATE INDEX "idx_ai_summary_deleted_at" ON "public"."ai_summary" ("deleted_at");

@@ -12,5 +12,7 @@ var Module = fx.Module(
 		NewLocationRepository,
 		NewUserRepository,
 		NewVehicleRepository,
+		NewAISummaryRepository,
 	),
 )
+
