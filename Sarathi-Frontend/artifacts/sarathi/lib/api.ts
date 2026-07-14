@@ -104,6 +104,8 @@ export const api = {
     create: (data: {
       business_name: string;
       pan_number: string;
+      pan_photo: string;
+      registration_photo: string;
       registration_number: string;
       business_photo?: string;
       address: {
@@ -198,33 +200,76 @@ export const api = {
       ),
   },
 };
+
 export async function uploadToCloudinary(uri: string): Promise<string> {
-  const formData = new FormData();
-
-  formData.append('file', {
-    uri,
-    name: 'upload.jpg',
-    type: 'image/jpeg',
-  } as any);
-
-  formData.append('upload_preset', 'sarathi');
-
-  const response = await fetch(
-    'https://api.cloudinary.com/v1_1/hg3frgnw/image/upload',
-    {
-      method: 'POST',
-      body: formData,
-      // Do NOT set the Content-Type header.
+  try {
+    let fileData: string | Blob;
+    let fileName = 'upload.jpg';
+    let mimeType = 'image/jpeg';
+    
+    // Handle blob URLs (web) - convert to base64
+    if (uri.startsWith('blob:')) {
+      const response = await fetch(uri);
+      const blob = await response.blob();
+      mimeType = blob.type || 'image/jpeg';
+      
+      // Convert blob to base64
+      const reader = new FileReader();
+      const base64 = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          // Extract base64 data (remove data URL prefix)
+          const base64Data = result.split(',')[1];
+          resolve(base64Data);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      
+      // Send as data URL format
+      fileData = `data:${mimeType};base64,${base64}`;
+    } else {
+      // For native, use the uri directly
+      fileData = {
+        uri: uri,
+        name: fileName,
+        type: mimeType,
+      } as any;
     }
-  );
 
-  const data = await response.json();
+    const formData = new FormData();
+    
+    if (typeof fileData === 'string') {
+      // For base64 string (web)
+      formData.append('file', fileData);
+    } else {
+      // For native file object
+      formData.append('file', fileData);
+    }
+    
+    formData.append('upload_preset', 'sarathi');
 
-  if (!response.ok) {
-    console.log(data);
-    throw new Error(data.error?.message ?? 'Upload failed');
+    console.log('Uploading to Cloudinary...');
+
+    const response = await fetch(
+      'https://api.cloudinary.com/v1_1/hg3frgnw/image/upload',
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error('Cloudinary error:', data);
+      throw new Error(data.error?.message || 'Upload failed');
+    }
+
+    console.log('Upload successful:', data.secure_url);
+    return data.secure_url;
+  } catch (error) {
+    console.error('Upload error:', error);
+    throw error;
   }
-
-  return data.secure_url;
 }
-
