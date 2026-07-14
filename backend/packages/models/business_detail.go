@@ -20,6 +20,9 @@ type BusinessDetail struct {
 	PANNumber          string `json:"pan_number" gorm:"type:varchar(50);not null"`
 	RegistrationNumber string `json:"registration_number" gorm:"type:varchar(100);not null"`
 
+	PANPhoto          string `json:"pan_photo" gorm:"type:text"`
+	RegistrationPhoto string `json:"registration_photo" gorm:"type:text"`
+
 	DetailsCompleted bool `json:"details_completed" gorm:"type:boolean;default:false;not null"`
 
 	KYCStatus string `json:"kyc_status" gorm:"type:varchar(20);default:'PENDING';not null"`

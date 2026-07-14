@@ -24,6 +24,8 @@ type BusinessDetailDTO struct {
 	OwnerID            string              `json:"owner_id,omitempty"`
 	BusinessName       string              `json:"business_name"`
 	BusinessPhoto      string              `json:"business_photo,omitempty"`
+	PANPhoto           string              `json:"pan_photo"`
+	RegistrationPhoto  string              `json:"registration_photo"`
 	Address            *BusinessAddressDTO `json:"address,omitempty"`
 	PANNumber          string              `json:"pan_number"`
 	RegistrationNumber string              `json:"registration_number"`
@@ -37,6 +39,8 @@ type BusinessDetailCreateDTO struct {
 	Address            BusinessAddressDTO `json:"address" required:"true"`
 	PANNumber          string             `json:"pan_number" required:"true"`
 	RegistrationNumber string             `json:"registration_number" required:"true"`
+	PANPhoto           string             `json:"pan_photo" required:"false"`
+	RegistrationPhoto  string             `json:"registration_photo" required:"false"`
 }
 
 func (d *BusinessAddressDTO) ToModel() *models.BusinessAddress {
@@ -61,6 +65,8 @@ func (d *BusinessDetailCreateDTO) ToModel() *models.BusinessDetail {
 		Address:            d.Address.ToModel(),
 		DetailsCompleted:   true,
 		KYCStatus:          framework.KYCStatusPending,
+		PANPhoto:           d.PANPhoto,
+		RegistrationPhoto:  d.RegistrationPhoto,
 	}
 }
 
@@ -70,6 +76,8 @@ func (d *BusinessDetailDTO) FromModel(model *models.BusinessDetail) *BusinessDet
 		OwnerID:            model.OwnerID,
 		BusinessName:       model.BusinessName,
 		BusinessPhoto:      model.BusinessPhoto,
+		PANPhoto:           model.PANPhoto,
+		RegistrationPhoto:  model.RegistrationPhoto,
 		PANNumber:          model.PANNumber,
 		RegistrationNumber: model.RegistrationNumber,
 		DetailsCompleted:   model.DetailsCompleted,

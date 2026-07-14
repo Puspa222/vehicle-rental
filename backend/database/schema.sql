@@ -70,6 +70,9 @@ CREATE TABLE "public"."business_details" (
     "pan_number" VARCHAR(50) NOT NULL,
     "registration_number" VARCHAR(100) NOT NULL,
 
+    "pan_photo" TEXT,
+    "registration_photo" TEXT,
+
     "details_completed" BOOLEAN NOT NULL DEFAULT FALSE,
     "kyc_status" VARCHAR(20) NOT NULL DEFAULT 'PENDING',
 
