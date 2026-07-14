@@ -1,0 +1,163 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  Platform,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useColors } from '@/hooks/useColors';
+import { useAuth } from '@/context/AuthContext';
+import { api } from '@/lib/api';
+
+export default function CustomerProfileScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const colors = useColors();
+  const { user, logout } = useAuth();
+
+  const topPad = Platform.OS === 'web' ? 67 : insets.top;
+  const botPad = Platform.OS === 'web' ? 84 : insets.bottom + 70;
+
+  const initials = (user?.full_name ?? 'U')
+    .split(' ')
+    .map(w => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+
+  async function handleLogout() {
+    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out',
+        style: 'destructive',
+        onPress: async () => {
+          try { await api.auth.logout(); } catch {}
+          await logout();
+          router.replace('/(auth)/welcome');
+        },
+      },
+    ]);
+  }
+
+  const menuItems = [
+    { icon: 'heart-outline' as const, label: 'Saved Vehicles', onPress: () => {} },
+    { icon: 'time-outline' as const, label: 'Booking History', onPress: () => {} },
+    { icon: 'help-circle-outline' as const, label: 'Help & Support', onPress: () => {} },
+    { icon: 'information-circle-outline' as const, label: 'About Sarathi', onPress: () => {} },
+  ];
+
+  return (
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { paddingTop: topPad + 8 }]}>
+        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Profile</Text>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: botPad }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Avatar */}
+        <View style={styles.avatarSection}>
+          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+            <Text style={styles.avatarText}>{initials}</Text>
+          </View>
+          <Text style={[styles.userName, { color: colors.foreground }]}>{user?.full_name}</Text>
+          <Text style={[styles.userEmail, { color: colors.mutedForeground }]}>{user?.email}</Text>
+          <View style={[styles.roleBadge, { backgroundColor: colors.secondary }]}>
+            <Ionicons name="person-outline" size={13} color={colors.primary} />
+            <Text style={[styles.roleText, { color: colors.primary }]}>Customer</Text>
+          </View>
+        </View>
+
+        {/* Account Info */}
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Account</Text>
+          <InfoRow icon="mail-outline" label="Email" value={user?.email ?? ''} colors={colors} />
+          <InfoRow icon="person-outline" label="Full Name" value={user?.full_name ?? ''} colors={colors} />
+          <InfoRow
+            icon="shield-outline"
+            label="Status"
+            value={user?.is_verified ? 'Verified' : 'Unverified'}
+            colors={colors}
+          />
+        </View>
+
+        {/* Menu */}
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {menuItems.map(({ icon, label, onPress }, i) => (
+            <TouchableOpacity
+              key={label}
+              style={[
+                styles.menuItem,
+                i < menuItems.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+              ]}
+              onPress={onPress}
+              activeOpacity={0.7}
+            >
+              <Ionicons name={icon} size={20} color={colors.mutedForeground} />
+              <Text style={[styles.menuLabel, { color: colors.foreground }]}>{label}</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Sign out */}
+        <TouchableOpacity
+          style={[styles.logoutBtn, { borderColor: colors.destructive + '40' }]}
+          onPress={handleLogout}
+        >
+          <Ionicons name="log-out-outline" size={18} color={colors.destructive} />
+          <Text style={[styles.logoutText, { color: colors.destructive }]}>Sign Out</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </View>
+  );
+}
+
+function InfoRow({ icon, label, value, colors }: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+  colors: ReturnType<typeof import('@/hooks/useColors').useColors>;
+}) {
+  return (
+    <View style={styles.infoRow}>
+      <Ionicons name={icon} size={16} color={colors.mutedForeground} style={styles.infoIcon} />
+      <View>
+        <Text style={[styles.infoLabel, { color: colors.mutedForeground }]}>{label}</Text>
+        <Text style={[styles.infoValue, { color: colors.foreground }]}>{value || '—'}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  header: { paddingHorizontal: 20, paddingBottom: 16 },
+  headerTitle: { fontSize: 24, fontFamily: 'Inter_700Bold' },
+  content: { paddingHorizontal: 20, gap: 16 },
+  avatarSection: { alignItems: 'center', gap: 8, paddingVertical: 16 },
+  avatar: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#fff', fontSize: 26, fontFamily: 'Inter_700Bold' },
+  userName: { fontSize: 20, fontFamily: 'Inter_700Bold' },
+  userEmail: { fontSize: 14, fontFamily: 'Inter_400Regular' },
+  roleBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
+  roleText: { fontSize: 13, fontFamily: 'Inter_500Medium' },
+  card: { borderRadius: 14, borderWidth: 1, padding: 16, gap: 12 },
+  cardTitle: { fontSize: 15, fontFamily: 'Inter_600SemiBold' },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  infoIcon: {},
+  infoLabel: { fontSize: 11, fontFamily: 'Inter_400Regular' },
+  infoValue: { fontSize: 14, fontFamily: 'Inter_400Regular', marginTop: 1 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  menuLabel: { flex: 1, fontSize: 15, fontFamily: 'Inter_400Regular' },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 12, borderWidth: 1 },
+  logoutText: { fontSize: 15, fontFamily: 'Inter_500Medium' },
+});

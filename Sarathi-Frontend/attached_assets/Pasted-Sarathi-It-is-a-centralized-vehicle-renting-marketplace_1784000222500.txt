@@ -1,0 +1,1654 @@
+Sarathi 
+
+
+
+
+It is a centralized vehicle renting marketplace for Nepal. 
+
+For the mobile app we have two parties. 
+1. Partner (Business Owner) → They are people who provide renting service.
+2. User → They rent vehicles from the platform.
+
+1. Partner
+They can register.
+They need to fill the KYC and the  KYC need to be verified by a admin to start vehicles listing.
+During sign-up only email, name and password is asked. It works like
+
+Init signup → Opt send → Opt confirmation → Create User → Login → Access token → Token local storage (For both user) ->Home
+
+For vendor after that
+Home → KYC Verification → Three step form → Personal Details → Business Details → Documents → Verification Pending → Home
+For Auth flow these are API 
+
+
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Initialize Signup and Send OTP
+post
+/auth/signup/init
+Request
+Body
+application/json
+application/json
+email
+string
+required
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/SignupInitResponse.json
+message
+string
+required
+{
+  "email": "string"
+}
+curl --request POST \
+  --url http://localhost:8080/auth/signup/init \
+  --header 'Accept: application/json, application/problem+json' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "email": "string"
+}'
+{
+  "$schema": "https://example.com/schemas/SignupInitResponse.json",
+  "message": "string"
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Create User
+post
+/users
+Request
+Body
+application/json
+application/json
+email
+string
+required
+full_name
+string
+required
+otp
+string
+required
+password
+string
+required
+role
+string
+required
+Allowed values:
+BUSINESS_OWNERCUSTOMER
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/MessageOnlyWithID.json
+id
+string
+required
+message
+string
+required
+{
+  "email": "string",
+  "full_name": "string",
+  "otp": "string",
+  "password": "string",
+  "role": "BUSINESS_OWNER"
+}
+curl --request POST \
+  --url http://localhost:8080/users \
+  --header 'Accept: application/json, application/problem+json' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "email": "string",
+  "full_name": "string",
+  "otp": "string",
+  "password": "string",
+  "role": "BUSINESS_OWNER"
+}'
+{
+  "$schema": "https://example.com/schemas/MessageOnlyWithID.json",
+  "id": "string",
+  "message": "string"
+}
+
+
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Login User
+post
+/login
+Request
+Body
+application/json
+application/json
+email
+string
+required
+password
+string
+required
+Responses
+
+200
+default
+OK
+Headers
+Set-Cookie
+string
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/LoginUserResponse.json
+access_token
+string
+required
+created_at
+string<date-time>
+required
+email
+string
+required
+full_name
+string
+required
+id
+string
+required
+is_verified
+boolean
+required
+role
+string
+required
+updated_at
+string<date-time>
+required
+{
+  "email": "string",
+  "password": "string"
+}
+curl --request POST \
+  --url http://localhost:8080/login \
+  --header 'Accept: application/json, application/problem+json' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "email": "string",
+  "password": "string"
+}'
+{
+  "$schema": "https://example.com/schemas/LoginUserResponse.json",
+  "access_token": "string",
+  "created_at": "2019-08-24T14:15:22Z",
+  "email": "string",
+  "full_name": "string",
+  "id": "string",
+  "is_verified": true,
+  "role": "string",
+  "updated_at": "2019-08-24T14:15:22Z"
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Logout
+post
+/logout
+Responses
+
+200
+default
+OK
+Headers
+Set-Cookie
+string
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/MessageOnly.json
+message
+string
+required
+curl --request POST \
+  --url http://localhost:8080/logout \
+  --header 'Accept: application/json, application/problem+json' \
+  --header 'Content-Type: application/json'
+{
+  "$schema": "https://example.com/schemas/MessageOnly.json",
+  "message": "string"
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Get User By ID
+get
+/users/{id}
+Request
+Path Parameters
+id
+string
+required
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/UserResponse.json
+created_at
+string<date-time>
+required
+email
+string
+required
+full_name
+string
+required
+id
+string
+required
+is_verified
+boolean
+required
+role
+string
+required
+updated_at
+string<date-time>
+required
+:
+curl --request GET \
+  --url http://localhost:8080/users/{id} \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/UserResponse.json",
+  "created_at": "2019-08-24T14:15:22Z",
+  "email": "string",
+  "full_name": "string",
+  "id": "string",
+  "is_verified": true,
+  "role": "string",
+  "updated_at": "2019-08-24T14:15:22Z"
+}
+
+
+For verification 
+
+Upload documents to cloudinary from frontend get cloudinary url from .env
+
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Create Business Details
+post
+/business-details
+Registers business profile details and address.
+Request
+Body
+application/json
+application/json
+address
+object
+required
+district
+string
+required
+id
+string
+latitude
+number<double>
+required
+local_body
+string
+required
+longitude
+number<double>
+required
+province
+string
+required
+tole
+string
+required
+ward_no
+string
+required
+zip_code
+string
+required
+business_name
+string
+required
+business_photo
+string
+pan_number
+string
+required
+registration_number
+string
+required
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+responses
+/
+200
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/BusinessDetailDTO.json
+address
+object
+district
+string
+required
+id
+string
+latitude
+number<double>
+required
+local_body
+string
+required
+longitude
+number<double>
+required
+province
+string
+required
+tole
+string
+required
+ward_no
+string
+required
+zip_code
+string
+required
+business_name
+string
+required
+business_photo
+string
+details_completed
+boolean
+required
+id
+string
+kyc_status
+string
+required
+owner_id
+string
+pan_number
+string
+required
+registration_number
+string
+required
+{
+  "address": {
+    "district": "string",
+    "id": "string",
+    "latitude": 0,
+    "local_body": "string",
+    "longitude": 0,
+    "province": "string",
+    "tole": "string",
+    "ward_no": "string",
+    "zip_code": "string"
+  },
+  "business_name": "string",
+  "business_photo": "string",
+  "pan_number": "string",
+  "registration_number": "string"
+}
+curl --request POST \
+  --url http://localhost:8080/business-details \
+  --header 'Accept: application/json, application/problem+json' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "address": {
+    "district": "string",
+    "id": "string",
+    "latitude": 0,
+    "local_body": "string",
+    "longitude": 0,
+    "province": "string",
+    "tole": "string",
+    "ward_no": "string",
+    "zip_code": "string"
+  },
+  "business_name": "string",
+  "business_photo": "string",
+  "pan_number": "string",
+  "registration_number": "string"
+}'
+{
+  "$schema": "https://example.com/schemas/BusinessDetailDTO.json",
+  "address": {
+    "district": "string",
+    "id": "string",
+    "latitude": 0,
+    "local_body": "string",
+    "longitude": 0,
+    "province": "string",
+    "tole": "string",
+    "ward_no": "string",
+    "zip_code": "string"
+  },
+  "business_name": "string",
+  "business_photo": "string",
+  "details_completed": true,
+  "id": "string",
+  "kyc_status": "string",
+  "owner_id": "string",
+  "pan_number": "string",
+  "registration_number": "string"
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Get Current Business Details
+get
+/business-details/me
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/BusinessDetailDTO.json
+address
+object
+district
+string
+required
+id
+string
+latitude
+number<double>
+required
+local_body
+string
+required
+longitude
+number<double>
+required
+province
+string
+required
+tole
+string
+required
+ward_no
+string
+required
+zip_code
+string
+required
+business_name
+string
+required
+business_photo
+string
+details_completed
+boolean
+required
+id
+string
+kyc_status
+string
+required
+owner_id
+string
+pan_number
+string
+required
+registration_number
+string
+required
+curl --request GET \
+  --url http://localhost:8080/business-details/me \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/BusinessDetailDTO.json",
+  "address": {
+    "district": "string",
+    "id": "string",
+    "latitude": 0,
+    "local_body": "string",
+    "longitude": 0,
+    "province": "string",
+    "tole": "string",
+    "ward_no": "string",
+    "zip_code": "string"
+  },
+  "business_name": "string",
+  "business_photo": "string",
+  "details_completed": true,
+  "id": "string",
+  "kyc_status": "string",
+  "owner_id": "string",
+  "pan_number": "string",
+  "registration_number": "string"
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Create Business Owner Profile Details
+post
+/business-owners/details
+Uploads citizenship front/back images and sets profile information.
+Request
+Body
+application/json
+application/json
+address
+string
+required
+citizenship_back
+string
+required
+citizenship_front
+string
+required
+contact_number1
+string
+required
+contact_number2
+string
+first_name
+string
+required
+last_name
+string
+required
+middle_name
+string
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/BusinessOwnerDetailDTO.json
+address
+string
+required
+citizenship_back
+string
+required
+citizenship_front
+string
+required
+contact_number1
+string
+required
+contact_number2
+string
+created_at
+string<date-time>
+required
+first_name
+string
+required
+id
+string
+last_name
+string
+required
+middle_name
+string
+updated_at
+string<date-time>
+required
+user_id
+string
+{
+  "address": "string",
+  "citizenship_back": "string",
+  "citizenship_front": "string",
+  "contact_number1": "string",
+  "contact_number2": "string",
+  "first_name": "string",
+  "last_name": "string",
+  "middle_name": "string"
+}
+curl --request POST \
+  --url http://localhost:8080/business-owners/details \
+  --header 'Accept: application/json, application/problem+json' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "address": "string",
+  "citizenship_back": "string",
+  "citizenship_front": "string",
+  "contact_number1": "string",
+  "contact_number2": "string",
+  "first_name": "string",
+  "last_name": "string",
+  "middle_name": "string"
+}'
+{
+  "$schema": "https://example.com/schemas/BusinessOwnerDetailDTO.json",
+  "address": "string",
+  "citizenship_back": "string",
+  "citizenship_front": "string",
+  "contact_number1": "string",
+  "contact_number2": "string",
+  "created_at": "2019-08-24T14:15:22Z",
+  "first_name": "string",
+  "id": "string",
+  "last_name": "string",
+  "middle_name": "string",
+  "updated_at": "2019-08-24T14:15:22Z",
+  "user_id": "string"
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Find All Districts By ProvinceID
+get
+/location/districts/{province_id}
+Request
+Path Parameters
+province_id
+string
+required
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/ListResultDistrict.json
+items
+array[object] or null
+required
+district_id
+string
+required
+english_name
+string
+required
+nepali_name
+string
+required
+province_id
+string
+required
+:
+curl --request GET \
+  --url http://localhost:8080/location/districts/{province_id} \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/ListResultDistrict.json",
+  "items": [
+    {
+      "district_id": "string",
+      "english_name": "string",
+      "nepali_name": "string",
+      "province_id": "string"
+    }
+  ]
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Find All LocalBodies By DistrictID
+get
+/location/localbodies/{district_id}
+Request
+Path Parameters
+district_id
+string
+required
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/ListResultLocalBody.json
+items
+array[object] or null
+required
+district_id
+string
+required
+english_name
+string
+required
+localbody_id
+string
+required
+nepali_name
+string
+required
+:
+curl --request GET \
+  --url http://localhost:8080/location/localbodies/{district_id} \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/ListResultLocalBody.json",
+  "items": [
+    {
+      "district_id": "string",
+      "english_name": "string",
+      "localbody_id": "string",
+      "nepali_name": "string"
+    }
+  ]
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Find All Provinces
+get
+/location/provinces
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/ListResultProvince.json
+items
+array[object] or null
+required
+english_name
+string
+required
+nepali_name
+string
+required
+province_id
+string
+required
+curl --request GET \
+  --url http://localhost:8080/location/provinces \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/ListResultProvince.json",
+  "items": [
+    {
+      "english_name": "string",
+      "nepali_name": "string",
+      "province_id": "string"
+    }
+  ]
+}
+
+--------------------------------------------------------------------------------------------------------------
+
+
+
+User side 
+
+User can see all the available rental and search for them also. The nearby rental will be shown in home screen. 
+
+After entering to rental page then they will see the listing of vehicle by the rental.
+
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Get Business Details By ID
+get
+/business-details/{id}
+Request
+Path Parameters
+id
+string
+required
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/BusinessDetailDTO.json
+address
+object
+district
+string
+required
+id
+string
+latitude
+number<double>
+required
+local_body
+string
+required
+longitude
+number<double>
+required
+province
+string
+required
+tole
+string
+required
+ward_no
+string
+required
+zip_code
+string
+required
+business_name
+string
+required
+business_photo
+string
+details_completed
+boolean
+required
+id
+string
+kyc_status
+string
+required
+owner_id
+string
+pan_number
+string
+required
+registration_number
+string
+required
+:
+curl --request GET \
+  --url http://localhost:8080/business-details/{id} \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/BusinessDetailDTO.json",
+  "address": {
+    "district": "string",
+    "id": "string",
+    "latitude": 0,
+    "local_body": "string",
+    "longitude": 0,
+    "province": "string",
+    "tole": "string",
+    "ward_no": "string",
+    "zip_code": "string"
+  },
+  "business_name": "string",
+  "business_photo": "string",
+  "details_completed": true,
+  "id": "string",
+  "kyc_status": "string",
+  "owner_id": "string",
+  "pan_number": "string",
+  "registration_number": "string"
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Get Current Business Details
+get
+/business-details/me
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/BusinessDetailDTO.json
+address
+object
+district
+string
+required
+id
+string
+latitude
+number<double>
+required
+local_body
+string
+required
+longitude
+number<double>
+required
+province
+string
+required
+tole
+string
+required
+ward_no
+string
+required
+zip_code
+string
+required
+business_name
+string
+required
+business_photo
+string
+details_completed
+boolean
+required
+id
+string
+kyc_status
+string
+required
+owner_id
+string
+pan_number
+string
+required
+registration_number
+string
+required
+curl --request GET \
+  --url http://localhost:8080/business-details/me \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/BusinessDetailDTO.json",
+  "address": {
+    "district": "string",
+    "id": "string",
+    "latitude": 0,
+    "local_body": "string",
+    "longitude": 0,
+    "province": "string",
+    "tole": "string",
+    "ward_no": "string",
+    "zip_code": "string"
+  },
+  "business_name": "string",
+  "business_photo": "string",
+  "details_completed": true,
+  "id": "string",
+  "kyc_status": "string",
+  "owner_id": "string",
+  "pan_number": "string",
+  "registration_number": "string"
+}
+
+Vehicle management reference  
+“”
+package vehicle
+
+import (
+"github.com/Puspa222/vehicle-rental/backend/packages/common"
+"github.com/Puspa222/vehicle-rental/backend/packages/models"
+"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
+"gorm.io/datatypes"
+)
+
+type VehicleDTO struct {
+ID string `json:"id"`
+Type string `json:"type"`
+FuelType string `json:"fuel_type"`
+Photos []string `json:"photos"`
+TotalNumber int `json:"total_number"`
+AvailableNumber int `json:"available_number"`
+Company string `json:"company"`
+Model string `json:"model"`
+PricingType string `json:"pricing_type"`
+Amount int `json:"amount"`
+Note string `json:"note"`
+BusinessID string `json:"business_id,omitempty"`
+}
+
+type VehicleCreateDTO struct {
+Type string `json:"type" required:"true"`
+FuelType string `json:"fuel_type" required:"true"`
+Photos []string `json:"photos" required:"true"`
+TotalNumber int `json:"total_number" required:"true"`
+AvailableNumber int `json:"available_number" required:"true"`
+Company string `json:"company" required:"true"`
+Model string `json:"model" required:"true"`
+PricingType string `json:"pricing_type" required:"true"`
+Amount int `json:"amount" required:"true"`
+Note string `json:"note"`
+}
+
+type VehicleUpdateDTO struct {
+Type string `json:"type" required:"true"`
+FuelType string `json:"fuel_type" required:"true"`
+Photos []string `json:"photos" required:"true"`
+TotalNumber int `json:"total_number" required:"true"`
+AvailableNumber int `json:"available_number" required:"true"`
+Company string `json:"company" required:"true"`
+Model string `json:"model" required:"true"`
+PricingType string `json:"pricing_type" required:"true"`
+Amount int `json:"amount" required:"true"`
+Note string `json:"note"`
+}
+
+type VehicleAvailabilityUpdateDTO struct {
+AvailableNumber int `json:"available_number" required:"true"`
+}
+
+type VehicleFilterDTO struct {
+common.Pagination
+common.SortOrder
+Type string `query:"type"`
+FuelType string `query:"fuel_type"`
+Company string `query:"company"`
+Model string `query:"model"`
+PricingType string `query:"pricing_type"`
+BusinessID string `query:"business_id"`
+}
+
+func (d *VehicleFilterDTO) ToModel() *models.FilterVehicle {
+return &models.FilterVehicle{
+BusinessID: d.BusinessID,
+Type: d.Type,
+FuelType: d.FuelType,
+Company: d.Company,
+Model: d.Model,
+PricingType: d.PricingType,
+}
+}
+
+func (d *VehicleCreateDTO) ToModel() *models.Vehicle {
+return &models.Vehicle{
+Type: d.Type,
+FuelType: d.FuelType,
+Photos: datatypes.NewJSONSlice(d.Photos),
+TotalNumber: d.TotalNumber,
+AvailableNumber: d.AvailableNumber,
+Company: d.Company,
+Model: d.Model,
+PricingType: d.PricingType,
+Amount: d.Amount,
+Note: d.Note,
+}
+}
+
+func (d *VehicleUpdateDTO) ToModel() *models.Vehicle {
+return &models.Vehicle{
+Type: d.Type,
+FuelType: d.FuelType,
+Photos: datatypes.NewJSONSlice(d.Photos),
+TotalNumber: d.TotalNumber,
+AvailableNumber: d.AvailableNumber,
+Company: d.Company,
+Model: d.Model,
+PricingType: d.PricingType,
+Amount: d.Amount,
+Note: d.Note,
+}
+}
+
+func (d *VehicleDTO) FromModel(model *models.Vehicle) *VehicleDTO {
+
+return &VehicleDTO{
+ID: model.ID,
+BusinessID: utils.SafeDeref(model.BusinessID),
+Type: model.Type,
+FuelType: model.FuelType,
+Photos: []string(model.Photos),
+TotalNumber: model.TotalNumber,
+AvailableNumber: model.AvailableNumber,
+Company: model.Company,
+Model: model.Model,
+PricingType: model.PricingType,
+Amount: model.Amount,
+Note: model.Note,
+}
+}
+
+package repository
+
+import (
+"context"
+"fmt"
+
+"github.com/Puspa222/vehicle-rental/backend/packages/common"
+domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+"github.com/Puspa222/vehicle-rental/backend/packages/models"
+"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+"gorm.io/gorm"
+)
+
+type VehicleRepository struct {
+logger framework.Logger
+db *gorm.DB
+}
+
+func NewVehicleRepository(
+logger framework.Logger,
+db *gorm.DB,
+) *VehicleRepository {
+return &VehicleRepository{
+logger,
+db,
+}
+}
+
+func (r *VehicleRepository) GetDB() *gorm.DB {
+return r.db
+}
+
+func (r *VehicleRepository) WithTx(tx *gorm.DB) *VehicleRepository {
+return &VehicleRepository{
+db: tx,
+logger: r.logger,
+}
+}
+
+func (r *VehicleRepository) Transaction(ctx context.Context, fn func(repo *VehicleRepository) error) error {
+tx := r.db.WithContext(ctx).Begin()
+if tx.Error != nil {
+return tx.Error
+}
+repo := r.WithTx(tx)
+err := fn(repo)
+if err != nil {
+tx.Rollback()
+return err
+}
+return tx.Commit().Error
+}
+
+func (r *VehicleRepository) CreateVehicle(
+ctx context.Context,
+vehicle *models.Vehicle,
+) (*models.Vehicle, error) {
+if err := r.db.
+WithContext(ctx).
+Create(vehicle).
+Error; err != nil {
+r.logger.Error("[vehicle] error: CreateVehicle::", err)
+return nil, common.HandleDBError(err, domainerror.ErrVehicle)
+}
+return vehicle, nil
+}
+
+func (r *VehicleRepository) GetVehicleByID(
+ctx context.Context,
+id string,
+) (*models.Vehicle, error) {
+var vehicle models.Vehicle
+if err := r.db.
+WithContext(ctx).
+Preload("Business").
+Preload("Business.Owner").
+Where("id = ?", id).
+First(&vehicle).
+Error; err != nil {
+r.logger.Error("[vehicle] error: GetVehicleByID::", err)
+return nil, common.HandleDBError(err, domainerror.ErrVehicle)
+}
+return &vehicle, nil
+}
+
+func (r *VehicleRepository) FilterVehicle(
+ctx context.Context,
+pagination *common.Pagination,
+f models.FilterVehicle,
+) (*common.PaginatedResult[models.Vehicle], error) {
+
+var vehicles []models.Vehicle
+var total int64
+
+dbQuery := r.db.
+WithContext(ctx).
+Model(&models.Vehicle{}).
+Preload("Business")
+
+query, err := f.GetQuery(dbQuery)
+if err != nil {
+r.logger.Error("[vehicle] error: FilterVehicle::", err.Error())
+return nil, common.HandleDBError(err, domainerror.ErrVehicle)
+}
+
+sortOrder := fmt.Sprintf("%s %s", f.GetOrderBy(), f.GetAscDesc())
+
+if err := query.
+Order(sortOrder).
+Limit(pagination.Limit).
+Offset(pagination.Page * pagination.Limit).
+Find(&vehicles).
+Offset(-1).
+Limit(-1).
+Count(&total).
+Error; err != nil {
+
+r.logger.Error("[vehicle] error: FilterVehicle::", err.Error())
+return nil, common.HandleDBError(err, domainerror.ErrVehicle)
+}
+
+return &common.PaginatedResult[models.Vehicle]{
+Total: total,
+Items: vehicles,
+HasNext: (int(total) - pagination.Limit*(pagination.Page+1)) > 0,
+}, nil
+}
+
+func (r *VehicleRepository) UpdateVehicle(
+ctx context.Context,
+vehicle *models.Vehicle,
+) (*models.Vehicle, error) {
+
+if err := r.db.WithContext(ctx).
+Model(&models.Vehicle{}).
+Where("id = ?", vehicle.ID).
+Updates(vehicle).
+Error; err != nil {
+r.logger.Error("[vehicle] error: UpdateVehicle::", err)
+return nil, common.HandleDBError(err, domainerror.ErrVehicle)
+}
+
+if err := r.db.WithContext(ctx).
+Preload("Business").
+Where("id = ?", vehicle.ID).
+First(vehicle).Error; err != nil {
+r.logger.Error("[vehicle] error: UpdateVehicle::", err.Error())
+return nil, common.HandleDBError(err, domainerror.ErrVehicle)
+}
+
+return vehicle, nil
+}
+
+“”
+
+No vehicle number instead vendor can list same type of vehicles in  single listing by just updating number of vehicle 
+
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Get Current Business Owner Profile Details
+get
+/business-owners/details/me
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/BusinessOwnerDetailDTO.json
+address
+string
+required
+citizenship_back
+string
+required
+citizenship_front
+string
+required
+contact_number1
+string
+required
+contact_number2
+string
+created_at
+string<date-time>
+required
+first_name
+string
+required
+id
+string
+last_name
+string
+required
+middle_name
+string
+updated_at
+string<date-time>
+required
+user_id
+string
+curl --request GET \
+  --url http://localhost:8080/business-owners/details/me \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/BusinessOwnerDetailDTO.json",
+  "address": "string",
+  "citizenship_back": "string",
+  "citizenship_front": "string",
+  "contact_number1": "string",
+  "contact_number2": "string",
+  "created_at": "2019-08-24T14:15:22Z",
+  "first_name": "string",
+  "id": "string",
+  "last_name": "string",
+  "middle_name": "string",
+  "updated_at": "2019-08-24T14:15:22Z",
+  "user_id": "string"
+}
+
+
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Update Business Owner Profile Details
+put
+/business-owners/details
+Updates profile values and allows replacing citizenship files optionally.
+Request
+Body
+application/json
+application/json
+address
+string
+required
+citizenship_back
+string
+required
+citizenship_front
+string
+required
+contact_number1
+string
+required
+contact_number2
+string
+first_name
+string
+required
+last_name
+string
+required
+middle_name
+string
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/BusinessOwnerDetailDTO.json
+address
+string
+required
+citizenship_back
+string
+required
+citizenship_front
+string
+required
+contact_number1
+string
+required
+contact_number2
+string
+created_at
+string<date-time>
+required
+first_name
+string
+required
+id
+string
+last_name
+string
+required
+middle_name
+string
+updated_at
+string<date-time>
+required
+user_id
+string
+{
+  "address": "string",
+  "citizenship_back": "string",
+  "citizenship_front": "string",
+  "contact_number1": "string",
+  "contact_number2": "string",
+  "first_name": "string",
+  "last_name": "string",
+  "middle_name": "string"
+}
+curl --request PUT \
+  --url http://localhost:8080/business-owners/details \
+  --header 'Accept: application/json, application/problem+json' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "address": "string",
+  "citizenship_back": "string",
+  "citizenship_front": "string",
+  "contact_number1": "string",
+  "contact_number2": "string",
+  "first_name": "string",
+  "last_name": "string",
+  "middle_name": "string"
+}'
+{
+  "$schema": "https://example.com/schemas/BusinessOwnerDetailDTO.json",
+  "address": "string",
+  "citizenship_back": "string",
+  "citizenship_front": "string",
+  "contact_number1": "string",
+  "contact_number2": "string",
+  "created_at": "2019-08-24T14:15:22Z",
+  "first_name": "string",
+  "id": "string",
+  "last_name": "string",
+  "middle_name": "string",
+  "updated_at": "2019-08-24T14:15:22Z",
+  "user_id": "string"
+}
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Get All Business Owner Profile Details
+get
+/business-owners/details
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+array of:
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/BusinessOwnerDetailDTO.json
+address
+string
+required
+citizenship_back
+string
+required
+citizenship_front
+string
+required
+contact_number1
+string
+required
+contact_number2
+string
+created_at
+string<date-time>
+required
+first_name
+string
+required
+id
+string
+last_name
+string
+required
+middle_name
+string
+updated_at
+string<date-time>
+required
+user_id
+string
+curl --request GET \
+  --url http://localhost:8080/business-owners/details \
+  --header 'Accept: application/json, application/problem+json'
+[
+  {
+    "$schema": "https://example.com/schemas/BusinessOwnerDetailDTO.json",
+    "address": "string",
+    "citizenship_back": "string",
+    "citizenship_front": "string",
+    "contact_number1": "string",
+    "contact_number2": "string",
+    "created_at": "2019-08-24T14:15:22Z",
+    "first_name": "string",
+    "id": "string",
+    "last_name": "string",
+    "middle_name": "string",
+    "updated_at": "2019-08-24T14:15:22Z",
+    "user_id": "string"
+  }
+]
+My API
+Endpoints
+Schemas
+powered by Stoplight
+Health Check
+get
+/health
+Responses
+
+200
+default
+OK
+Body
+application/json
+application/json
+$schema
+string<uri>
+A URL to the JSON Schema for this object.
+Example:
+https://example.com/schemas/HealthResponse.json
+service
+string
+required
+status
+string
+required
+timestamp
+string
+required
+curl --request GET \
+  --url http://localhost:8080/health \
+  --header 'Accept: application/json, application/problem+json'
+{
+  "$schema": "https://example.com/schemas/HealthResponse.json",
+  "service": "string",
+  "status": "string",
+  "timestamp": "string"
+}
+--------------------------------------------

@@ -1,0 +1,23 @@
+kind = "mobile"
+previewPath = "/"
+title = "Sarathi"
+version = "1.0.0"
+id = "artifacts/sarathi"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/" ]
+localPort = 23017
+
+[services.development]
+run = "pnpm --filter @workspace/sarathi run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sarathi", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/sarathi", "run", "serve" ]
+
+[services.env]
+PORT = "23017"
+BASE_PATH = "/"
