@@ -1,4 +1,3 @@
-import * as SecureStore from 'expo-secure-store';
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -13,7 +12,6 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import "../global.css";
 
-import { useEffect } from "react";
 import { TokenStorage } from "./lib/storage";
 
 export default function Home() {
