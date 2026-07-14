@@ -84,6 +84,16 @@ export const api = {
       request<User>('GET', `/users/${id}`, undefined, true),
   },
 
+ businessApi : {
+  getById: (id: string) =>
+    request<BusinessDetail>(
+      'GET',
+      `/business-details/${id}`,
+      undefined,
+      true,
+    ),
+},
+
   business: {
     getMe: () =>
       request<BusinessDetail>('GET', '/business-details/me', undefined, true),

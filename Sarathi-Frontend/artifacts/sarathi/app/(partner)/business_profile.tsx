@@ -33,7 +33,7 @@ export default function PartnerProfileScreen() {
 
   const { data: business } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.business.getMe(),
+    queryFn: () => api.businessApi.getById(user!.id),
     retry: 1,
   });
 

@@ -54,9 +54,9 @@ export default function CustomerLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="business_profile"
         options={{
-          title: 'Profile',
+          title: 'Business Profile',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} size={24} color={color} />
           ),

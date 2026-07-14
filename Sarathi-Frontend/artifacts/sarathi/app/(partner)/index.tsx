@@ -29,7 +29,7 @@ export default function PartnerHomeScreen() {
 
   const { data: business, isLoading: bizLoading, error: bizError, refetch: refetchBiz } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.business.getMe(),
+    queryFn: () => api.businessApi.getById(user!.id),
     retry: 1,
   });
 
