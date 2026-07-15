@@ -9,6 +9,7 @@ import type {
   PaginatedVehicles,
   Province,
   District,
+  Me,
   LocalBody,
 } from './types';
 
@@ -89,6 +90,16 @@ export const api = {
     request<BusinessDetail>(
       'GET',
       `/users/${id}`,
+      undefined,
+      true,
+    ),
+},
+
+whoAmI:{
+  getMe:()=>
+    request<Me>(
+      'GET',
+      '/who-am-i',
       undefined,
       true,
     ),
