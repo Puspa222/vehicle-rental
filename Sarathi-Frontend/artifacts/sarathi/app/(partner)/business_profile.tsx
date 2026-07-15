@@ -48,7 +48,6 @@ async function handleLogout() {
     .join('')
     .toUpperCase()
     .slice(0, 2);
-    console.log(business)
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
