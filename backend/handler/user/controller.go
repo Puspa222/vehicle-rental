@@ -289,7 +289,7 @@ func (c *Controller) HandleLogin(
 
 	user, err := c.service.FindUserByEmail(ctx, input.Body.Email)
 	if err != nil {
-		return nil, common.HandleResponseError(c.logger, err)
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
 	}
 	if user == nil || !CheckPasswordHash(input.Body.Password, user.Password) {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
@@ -316,6 +316,51 @@ func (c *Controller) HandleLogin(
 		SameSite: http.SameSiteLaxMode,
 	}
 
+	res := LoginUserResponse{}
+	respData := res.FromModel(user, accessToken)
+
+	return &common.ResponseWithCookie[LoginUserResponse]{
+		Body:      *respData,
+		SetCookie: *cookie,
+	}, nil
+}
+
+func (c *Controller) HandleAdminLogin(
+	ctx context.Context,
+	input *common.Request[LoginUserRequest],
+) (*common.ResponseWithCookie[LoginUserResponse], error) {
+	email := input.Body.Email
+	password := input.Body.Password
+	if email == "" || password == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
+	}
+	user, err := c.service.FindUserByEmail(ctx, email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
+	}
+	if user == nil ||
+		user.Role != framework.RoleAdmin ||
+		!CheckPasswordHash(password, user.Password) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
+	}
+	accessToken, refreshToken, err := utils.GenerateAccessAndRefreshToken(user.ID, user.Role)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrFailedToGenerateToken)
+	}
+	user.RefreshToken = refreshToken
+	err = c.service.UpdateUser(ctx, user)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	cookie := &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Path:     "/",
+		MaxAge:   7 * 24 * 3600,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	}
 	res := LoginUserResponse{}
 	respData := res.FromModel(user, accessToken)
 
@@ -413,13 +458,13 @@ func (c *Controller) HandleRefreshAccessToken(
 		SetCookie: cookie,
 	}, nil
 }
+
 func (c *Controller) HandleWhoAmI(
 	ctx context.Context,
 	input *common.EmptyRequest,
 ) (*common.Response[WhoAmIResponse], error) {
 
 	userID := common.GetUserIDFromContext(ctx)
-	// c.logger.Infoln("user")
 	if userID == "" {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
 	}

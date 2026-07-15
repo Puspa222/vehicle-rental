@@ -58,6 +58,18 @@ func RegisterRoute(
 	huma.Register(
 		r.humaRouter.API,
 		huma.Operation{
+			OperationID: "admin-login",
+			Method:      http.MethodPost,
+			Path:        "/admin-login",
+			Summary:     "Admin Login",
+			Tags:        []string{"Authentication"},
+		},
+		r.controller.HandleAdminLogin,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
 			OperationID: "logout",
 			Method:      http.MethodPost,
 			Path:        "/logout",
