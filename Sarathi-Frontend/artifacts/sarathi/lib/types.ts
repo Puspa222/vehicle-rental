@@ -2,7 +2,7 @@ export interface User {
   id: string;
   email: string;
   full_name: string;
-  role: 'BUSINESS_OWNER' | 'CUSTOMER';
+  role: string;
   is_verified: boolean;
   created_at: string;
   updated_at: string;
@@ -11,6 +11,8 @@ export interface User {
 export interface LoginResponse extends User {
   access_token: string;
 }
+
+
 
 export interface Address {
   id?: string;
@@ -34,6 +36,17 @@ export interface BusinessDetail {
   address: Address;
   details_completed: boolean;
   kyc_status: string;
+}
+
+export interface Me{
+  business_details?: BusinessDetail;
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  is_verified: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface BusinessOwnerDetail {
