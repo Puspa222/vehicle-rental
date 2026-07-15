@@ -33,7 +33,7 @@ export default function PartnerProfileScreen() {
 
   const { data: business } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.businessApi.getById(user!.id),
+    queryFn: () => api.whoAmI.getMe(),
     retry: 1,
   });
 
@@ -48,6 +48,7 @@ async function handleLogout() {
     .join('')
     .toUpperCase()
     .slice(0, 2);
+    console.log(business)
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -79,22 +80,22 @@ async function handleLogout() {
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Business</Text>
               <View style={[
                 styles.statusBadge,
-                { backgroundColor: business.kyc_status === 'APPROVED' ? colors.successLight : colors.pendingLight }
+                { backgroundColor: business.business_details?.kyc_status === 'APPROVED' ? colors.successLight : colors.pendingLight }
               ]}>
                 <Text style={[
                   styles.statusText,
-                  { color: business.kyc_status === 'APPROVED' ? colors.success : colors.pending }
+                  { color: business.business_details?.kyc_status === 'APPROVED' ? colors.success : colors.pending }
                 ]}>
-                  {business.kyc_status}
+                  {business.business_details?.kyc_status}
                 </Text>
               </View>
             </View>
-            <InfoRow icon="storefront-outline" label="Name" value={business.business_name} colors={colors} />
-            <InfoRow icon="document-text-outline" label="PAN" value={business.pan_number} colors={colors} />
+            <InfoRow icon="storefront-outline" label="Name" value={(business.business_details?.business_name) ? business.business_details.business_name : '—'} colors={colors} />
+            <InfoRow icon="document-text-outline" label="PAN" value={(business.business_details?.pan_number) ? business.business_details.pan_number : '—'} colors={colors} />
             <InfoRow
               icon="location-outline"
               label="Location"
-              value={`${business.address?.local_body ?? ''}, ${business.address?.district ?? ''}`}
+              value={`${business.business_details?.address?.local_body ?? ''}, ${business.business_details?.address?.district ?? ''}`}
               colors={colors}
             />
           </View>
@@ -116,7 +117,7 @@ async function handleLogout() {
         )}
 
         {/* KYC CTA if not done */}
-        {!business?.details_completed && (
+        {!business?.business_details?.details_completed && (
           <TouchableOpacity
             style={[styles.kycCta, { backgroundColor: colors.accent + '18', borderColor: colors.accent + '50' }]}
             onPress={() => router.push('/(partner)/kyc-personal')}
