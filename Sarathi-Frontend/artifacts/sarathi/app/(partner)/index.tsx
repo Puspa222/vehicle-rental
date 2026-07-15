@@ -29,14 +29,15 @@ export default function PartnerHomeScreen() {
 
   const { data: business, isLoading: bizLoading, error: bizError, refetch: refetchBiz } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.businessApi.getById(user!.id),
+    queryFn: () => api.whoAmI.getMe(),
     retry: 1,
   });
 
   const { data: vehiclesData, isLoading: vehLoading, refetch: refetchVeh } = useQuery({
     queryKey: ['vehicles-mine', business?.id],
     queryFn: () => api.vehicles.list({ page:"1", limit: "30",business_id: business?.id ?? '' }),
-    enabled: !!business?.id && business.kyc_status === 'APPROVED',
+    enabled: !!business?.id && business.business_details?.kyc_status === 'APPROVED',
+
   });
 
   const isLoading = bizLoading;
@@ -48,8 +49,8 @@ export default function PartnerHomeScreen() {
     setRefreshing(false);
   }, [refetchBiz, refetchVeh]);
 
-  const kycStatus = business?.kyc_status;
-  const kycCompleted = business?.details_completed;
+  const kycStatus = business?.business_details?.kyc_status;
+  const kycCompleted = business?.business_details?.details_completed;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -104,6 +105,24 @@ export default function PartnerHomeScreen() {
             <Text style={[styles.kycDesc, { color: colors.mutedForeground }]}>
               Our team is reviewing your documents. You'll be able to list vehicles once approved.
             </Text>
+          </View>
+        ) : kycStatus === 'REJECTED' ? (
+       <View style={[styles.kycCard, { backgroundColor: colors.destructive + '18', borderColor: colors.accent + '40' }]}>
+            <Ionicons name="ban-sharp" size={40} color={colors.destructive} />
+            <Text style={[styles.kycTitle, { color: colors.foreground }]}>
+              Verification Rejected
+            </Text>
+            <Text style={[styles.kycDesc, { color: colors.mutedForeground }]}>
+             Check your mail for reason. Verify your identity and business to start listing vehicles on Sarathi.
+            </Text>
+            <TouchableOpacity
+              style={[styles.kycBtn, { backgroundColor: colors.accent }]}
+              onPress={() => router.push('/(partner)/kyc-personal')}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.kycBtnText}>Start Verification</Text>
+              <Ionicons name="arrow-forward" size={16} color="#fff" />
+            </TouchableOpacity>
           </View>
         ) : kycStatus === 'APPROVED' ? (
           // KYC Approved - show dashboard
@@ -166,10 +185,10 @@ export default function PartnerHomeScreen() {
             <Ionicons name="storefront-outline" size={20} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.bizName, { color: colors.foreground }]}>
-                {business.business_name}
+                {business?.business_details?.business_name}
               </Text>
               <Text style={[styles.bizLoc, { color: colors.mutedForeground }]}>
-                {business.address?.local_body}, {business.address?.district}
+                {business.business_details?.address?.local_body}, {business.business_details?.address?.district}
               </Text>
             </View>
             <View style={[styles.approvedBadge, { backgroundColor: colors.successLight }]}>
