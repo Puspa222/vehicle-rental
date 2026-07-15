@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Search, Filter, Shield, User, UserCheck, UserMinus, Mail, Calendar, Eye, MapPin } from 'lucide-react';
+import { Search, Filter, Shield, User, Mail, Calendar, Eye } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { Modal } from '../../../components/ui/Modal';
 import type { UserItem, UserRole } from '../../../types';
 
 interface UsersViewProps {
   users: UserItem[];
-  onToggleStatus: (id: string) => void;
+  onToggleStatus?: (id: string) => void;
 }
 
 const ROLE_COLOR: Record<UserRole, string> = {
@@ -111,16 +111,6 @@ export const UsersView: React.FC<UsersViewProps> = ({ users, onToggleStatus }) =
                       <button className="btn btn--icon" title="View Details" onClick={() => setSelectedUser(user)}>
                         <Eye size={15} />
                       </button>
-                      {user.role !== 'Admin' && (
-                        <button
-                          className={`btn btn--sm ${user.status === 'Active' ? 'btn--danger' : 'btn--success'}`}
-                          onClick={() => onToggleStatus(user.id)}
-                        >
-                          {user.status === 'Active'
-                            ? <><UserMinus size={13} /> Suspend</>
-                            : <><UserCheck size={13} /> Activate</>}
-                        </button>
-                      )}
                     </div>
                   </td>
                 </tr>
@@ -149,17 +139,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ users, onToggleStatus }) =
             </div>
             
             <div className="modal-body__actions" style={{ marginTop: '20px' }}>
-              {selectedUser.role !== 'Admin' && (
-                <button
-                  className={`btn btn--full ${selectedUser.status === 'Active' ? 'btn--danger' : 'btn--success'}`}
-                  onClick={() => {
-                    onToggleStatus(selectedUser.id);
-                    setSelectedUser({ ...selectedUser, status: selectedUser.status === 'Active' ? 'Suspended' : 'Active' });
-                  }}
-                >
-                  {selectedUser.status === 'Active' ? <><UserMinus size={15} /> Suspend User</> : <><UserCheck size={15} /> Activate User</>}
-                </button>
-              )}
+              {/* Suspend button removed as requested */}
             </div>
           </div>
         </Modal>
