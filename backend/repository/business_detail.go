@@ -90,6 +90,7 @@ func (r *BusinessDetailRepository) FindBusinessDetailByUserID(
 	var detail models.BusinessDetail
 	if err := r.db.
 		WithContext(ctx).
+		Preload("Owner").
 		Joins("JOIN business_owner_details bod ON business_details.owner_id = bod.id").
 		Where("bod.user_id = ?", userID).
 		First(&detail).Error; err != nil {

@@ -104,4 +104,17 @@ func RegisterRoute(
 		},
 		r.controller.HandleFindUserByID,
 	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "who-am-i",
+			Method:      http.MethodGet,
+			Path:        "/who-am-i",
+			Summary:     "Who Am I",
+			Tags:        []string{"User"},
+			Middlewares: commonUsedMiddlewares,
+		},
+		r.controller.HandleWhoAmI,
+	)
 }

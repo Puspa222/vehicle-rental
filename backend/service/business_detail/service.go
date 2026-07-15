@@ -46,6 +46,13 @@ func (s *Service) CreateBusinessDetail(
 	return createdDetail, nil
 }
 
+func (s *Service) FindBusinessDetailByUserID(
+	ctx context.Context,
+	userID string,
+) (*models.BusinessDetail, error) {
+	return s.repo.FindBusinessDetailByUserID(ctx, userID)
+}
+
 func (s *Service) FindBusinessDetailByOwnerID(
 	ctx context.Context,
 	ownerID string,
