@@ -64,7 +64,7 @@ export default function ExploreScreen() {
       vehicle={item}
       onPress={() =>
         item.business_id
-          ? router.push({ pathname: '/(customer)/rental/[id]', params: { id: item.business_id } })
+          ? router.push({ pathname: '/(subpage)/rental/[id]', params: { id: item.business_id } })
           : null
       }
     />

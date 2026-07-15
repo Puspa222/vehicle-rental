@@ -56,7 +56,7 @@ export default function CustomerHomeScreen() {
       onPress={() =>
         item.business_id
           ? router.push({
-              pathname: '/(customer)/rental/[id]',
+              pathname: '/(subpage)/rental/[id]',
               params: { id: item.business_id },
             })
           : null
