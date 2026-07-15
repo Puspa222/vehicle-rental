@@ -30,7 +30,7 @@ export default function VehiclesScreen() {
 
   const { data: business } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.businessApi.getById(user!.id),
+    queryFn: () => api.whoAmI.getMe(),
     retry: 1,
   });
 
@@ -40,7 +40,7 @@ export default function VehiclesScreen() {
     refetch,
   } = useQuery({
     queryKey: ['vehicles-mine', business?.id],
-    queryFn: () => api.vehicles.list({page:"1", limit:"30", business_id: business?.id ?? '' }),
+    queryFn: () => api.vehicles.list({page:"1", limit:"30", business_id: business?.business_details?.id ?? '' }),
     enabled: !!business?.id,
   });
 
@@ -58,7 +58,7 @@ export default function VehiclesScreen() {
     <VehicleCard vehicle={item} />
   );
 
-  const isApproved = business?.kyc_status === 'APPROVED';
+  const isApproved = business?.business_details?.kyc_status === 'APPROVED';
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
