@@ -187,3 +187,25 @@ func (c *Controller) HandleFilterBusinessDetail(
 		},
 	}, nil
 }
+
+func (c *Controller) HandleUpdateBusinessDetailKYCStatus(
+	ctx context.Context,
+	input *common.RequestWithIDPath[UpdateBusinessDetailStatusDTO],
+) (*common.Response[common.MessageOnly], error) {
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+	status := input.Body.Status
+	if status == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
+	}
+	if err := c.service.UpdateBusinessDetailKYCStatus(ctx, input.ID, status); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	return &common.Response[common.MessageOnly]{
+		Body: common.MessageOnly{
+			Message: "KYC status updated successfully.",
+		},
+	}, nil
+}

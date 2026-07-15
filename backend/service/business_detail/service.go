@@ -101,3 +101,18 @@ func (s *Service) FilterBusinessDetail(
 
 	return s.repo.FilterBusinessDetail(ctx, pagination, filter)
 }
+
+func (s *Service) UpdateBusinessDetailKYCStatus(
+	ctx context.Context,
+	businessDetailID, status string,
+) error {
+	businessDetail, err := s.repo.FindBusinessDetailByID(ctx, businessDetailID)
+	if err != nil {
+		return err
+	}
+	businessDetail.KYCStatus = status
+	if _, err := s.UpdateBusinessDetail(ctx, businessDetail); err != nil {
+		return err
+	}
+	return nil
+}

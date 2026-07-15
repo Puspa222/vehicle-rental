@@ -99,4 +99,17 @@ func RegisterRoute(
 		},
 		r.controller.HandleFilterBusinessDetail,
 	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "update-kyc-status",
+			Method:      http.MethodPatch,
+			Path:        "/business-details/kyc/{id}",
+			Summary:     "Update KYC Status",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleUpdateBusinessDetailKYCStatus,
+	)
 }

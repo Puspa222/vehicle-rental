@@ -130,3 +130,7 @@ func (d *FilterBusinessDetailDTO) ToModel() models.FilterBusinessDetail {
 		DetailsCompleted: isDetailsCompleted,
 	}
 }
+
+type UpdateBusinessDetailStatusDTO struct {
+	Status string `json:"status" enum:"APPROVED,REJECTED"`
+}
