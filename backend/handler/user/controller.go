@@ -12,27 +12,32 @@ import (
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
+	"github.com/Puspa222/vehicle-rental/backend/service/business_detail"
 	"github.com/Puspa222/vehicle-rental/backend/service/user"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Controller struct {
-	logger  framework.Logger
-	service *user.Service
-	env     *framework.Env
+	logger                framework.Logger
+	service               *user.Service
+	env                   *framework.Env
+	businessDetailService *business_detail.Service
 }
 
 func NewController(
 	logger framework.Logger,
 	service *user.Service,
 	env *framework.Env,
+	businessDetailService *business_detail.Service,
 ) *Controller {
 	return &Controller{
 		logger,
 		service,
 		env,
+		businessDetailService,
 	}
 }
 
@@ -406,5 +411,36 @@ func (c *Controller) HandleRefreshAccessToken(
 	return &common.ResponseWithCookie[RefreshAccessTokenResponse]{
 		Body:      resp,
 		SetCookie: cookie,
+	}, nil
+}
+func (c *Controller) HandleWhoAmI(
+	ctx context.Context,
+	input *common.EmptyRequest,
+) (*common.Response[WhoAmIResponse], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	// c.logger.Infoln("user")
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	user, err := c.service.FindUserByID(ctx, userID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	var businessDetail *models.BusinessDetail
+
+	if user.Role == framework.RoleBusinessOwner {
+		businessDetail, err = c.businessDetailService.FindBusinessDetailByUserID(ctx, userID)
+		if err != nil {
+			return nil, common.HandleResponseError(c.logger, err)
+		}
+	}
+
+	resp := (&WhoAmIResponse{}).FromModel(user, businessDetail)
+
+	return &common.Response[WhoAmIResponse]{
+		Body: *resp,
 	}, nil
 }
