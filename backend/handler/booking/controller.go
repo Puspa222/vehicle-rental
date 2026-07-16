@@ -1,0 +1,200 @@
+package booking
+
+import (
+	"context"
+
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
+	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
+	bookingservice "github.com/Puspa222/vehicle-rental/backend/service/booking"
+)
+
+type Controller struct {
+	logger  framework.Logger
+	service *bookingservice.Service
+}
+
+func NewController(
+	logger framework.Logger,
+	service *bookingservice.Service,
+) *Controller {
+	return &Controller{
+		logger:  logger,
+		service: service,
+	}
+}
+
+func (c *Controller) HandleCreateBooking(
+	ctx context.Context,
+	input *common.Request[BookingCreateDTO],
+) (*common.Response[BookingBaseDTO], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	booking, err := c.service.CreateBooking(
+		ctx,
+		input.Body.ToModel(),
+		userID,
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	return &common.Response[BookingBaseDTO]{
+		Body: bookingBase(booking),
+	}, nil
+}
+
+func (c *Controller) HandleGetBookingByID(
+	ctx context.Context,
+	input *common.RequestWithIDPathOnly,
+) (*common.Response[any], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	role := common.GetUserRoleFromContext(ctx)
+
+	booking, err := c.service.GetBookingByID(
+		ctx,
+		input.ID,
+		userID,
+		role,
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	var body any
+
+	switch role {
+	case framework.RoleCustomer:
+		body = NewCustomerBookingDTO(booking)
+
+	case framework.RoleBusinessOwner:
+		body = NewBusinessBookingDTO(booking)
+
+	case framework.RoleAdmin:
+		body = NewAdminBookingDTO(booking)
+
+	default:
+		body = bookingBase(booking)
+	}
+
+	return &common.Response[any]{
+		Body: body,
+	}, nil
+}
+
+func (c *Controller) HandleMyBookings(
+	ctx context.Context,
+	input *BookingFilterDTO,
+) (*common.Response[common.PaginatedResult[CustomerBookingDTO]], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	result, err := c.service.FilterCustomerBookings(
+		ctx,
+		userID,
+		input.GetPage(),
+		input.GetLimit(),
+		utils.SafeDeref(input.ToModel()),
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	items := make([]CustomerBookingDTO, 0, len(result.Items))
+
+	for _, booking := range result.Items {
+		items = append(items, NewCustomerBookingDTO(&booking))
+	}
+
+	return &common.Response[common.PaginatedResult[CustomerBookingDTO]]{
+		Body: common.PaginatedResult[CustomerBookingDTO]{
+			Total:   result.Total,
+			Items:   items,
+			HasNext: result.HasNext,
+		},
+	}, nil
+}
+
+func (c *Controller) HandleBusinessBookings(
+	ctx context.Context,
+	input *BookingFilterDTO,
+) (*common.Response[common.PaginatedResult[BusinessBookingDTO]], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	result, err := c.service.FilterBusinessBookings(
+		ctx,
+		userID,
+		input.GetPage(),
+		input.GetLimit(),
+		utils.SafeDeref(input.ToModel()),
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	items := make([]BusinessBookingDTO, 0, len(result.Items))
+
+	for _, booking := range result.Items {
+		items = append(items, NewBusinessBookingDTO(&booking))
+	}
+
+	return &common.Response[common.PaginatedResult[BusinessBookingDTO]]{
+		Body: common.PaginatedResult[BusinessBookingDTO]{
+			Total:   result.Total,
+			Items:   items,
+			HasNext: result.HasNext,
+		},
+	}, nil
+}
+
+func (c *Controller) HandleAdminBookings(
+	ctx context.Context,
+	input *BookingFilterDTO,
+) (*common.Response[common.PaginatedResult[AdminBookingDTO]], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	result, err := c.service.FilterAdminBookings(
+		ctx,
+		input.GetPage(),
+		input.GetLimit(),
+		utils.SafeDeref(input.ToModel()),
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	items := make([]AdminBookingDTO, 0, len(result.Items))
+
+	for _, booking := range result.Items {
+		items = append(items, NewAdminBookingDTO(&booking))
+	}
+
+	return &common.Response[common.PaginatedResult[AdminBookingDTO]]{
+		Body: common.PaginatedResult[AdminBookingDTO]{
+			Total:   result.Total,
+			Items:   items,
+			HasNext: result.HasNext,
+		},
+	}, nil
+}
