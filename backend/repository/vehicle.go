@@ -131,11 +131,12 @@ func (r *VehicleRepository) UpdateVehicle(
 	vehicle *models.Vehicle,
 ) (*models.Vehicle, error) {
 
+	r.logger.Infoln("available number = ", vehicle.AvailableNumber)
 	if err := r.db.WithContext(ctx).
 		Model(&models.Vehicle{}).
 		Where("id = ?", vehicle.ID).
-		Updates(vehicle).
-		Error; err != nil {
+		Select("*").
+		Updates(vehicle).Error; err != nil {
 		r.logger.Error("[vehicle] error: UpdateVehicle::", err)
 		return nil, common.HandleDBError(err, domainerror.ErrVehicle)
 	}
