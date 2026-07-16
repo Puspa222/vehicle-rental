@@ -220,7 +220,7 @@ export default function VehicleAddScreen() {
         </View>
 
         <Input
-          label="Note (optional)"
+          label="Note"
           value={note}
           onChangeText={setNote}
           placeholder="Any special information..."
