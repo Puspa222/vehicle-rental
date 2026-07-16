@@ -35,7 +35,7 @@ export default function PartnerHomeScreen() {
 
   const { data: vehiclesData, isLoading: vehLoading, refetch: refetchVeh } = useQuery({
     queryKey: ['vehicles-mine', business?.id],
-    queryFn: () => api.vehicles.list({ page:"1", limit: "30",business_id: business?.id ?? '' }),
+    queryFn: () => api.vehicles.list({ page:"1", limit: "30",business_id: business?.business_details?.id ?? '' }),
     enabled: !!business?.id && business.business_details?.kyc_status === 'APPROVED',
 
   });
