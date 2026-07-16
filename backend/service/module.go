@@ -3,6 +3,7 @@ package service
 import (
 	"github.com/Puspa222/vehicle-rental/backend/service/ai_summary"
 	"github.com/Puspa222/vehicle-rental/backend/service/authorization"
+	"github.com/Puspa222/vehicle-rental/backend/service/booking"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_detail"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_owner_detail"
 	"github.com/Puspa222/vehicle-rental/backend/service/location"
@@ -14,6 +15,7 @@ import (
 var Module = fx.Options(
 	ai_summary.Module,
 	authorization.Module,
+	booking.Module,
 	business_detail.Module,
 	business_owner_detail.Module,
 	location.Module,
