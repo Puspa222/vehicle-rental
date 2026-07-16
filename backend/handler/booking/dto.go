@@ -4,7 +4,9 @@ import (
 	"time"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
+	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 )
 
 type BookingBusinessDTO struct {
@@ -155,5 +157,20 @@ func NewAdminBookingDTO(m *models.Booking) AdminBookingDTO {
 			BusinessName:  m.Business.BusinessName,
 			BusinessPhoto: m.Business.BusinessPhoto,
 		},
+	}
+}
+
+type BookingStatusUpdateDTO struct {
+	BookingStatus string `json:"booking_status" enum:"BOOKED,PICKED_UP,COMPLETED" required:"true"`
+}
+
+func (d *BookingStatusUpdateDTO) Validate() error {
+	switch d.BookingStatus {
+	case framework.BookingStatusBooked,
+		framework.BookingStatusPickedUp,
+		framework.BookingStatusCompleted:
+		return nil
+	default:
+		return domainerror.ErrInvalidBookingStatus
 	}
 }

@@ -232,3 +232,91 @@ func (s *Service) AdminBookingSummary(
 
 	return s.repo.GetBookingSummary(ctx, models.FilterBooking{})
 }
+
+func (s *Service) UpdateBookingStatus(
+	ctx context.Context,
+	userID string,
+	bookingID string,
+	status string,
+) (*models.Booking, error) {
+
+	booking, err := s.GetBookingByID(
+		ctx,
+		bookingID,
+		userID,
+		framework.RoleBusinessOwner,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := validateBookingStatusTransition(
+		booking.BookingStatus,
+		status,
+	); err != nil {
+		return nil, err
+	}
+
+	err = s.repo.Transaction(ctx, func(bookingRepo *repository.BookingRepository) error {
+
+		if status == framework.BookingStatusCompleted || status == framework.BookingStatusCancelled {
+
+			vehicleRepo := s.vehicleRepo.WithTx(bookingRepo.GetDB())
+
+			vehicle, err := vehicleRepo.GetVehicleByID(
+				ctx,
+				booking.VehicleID,
+			)
+			if err != nil {
+				return err
+			}
+
+			vehicle.AvailableNumber += booking.BookedVehicleQuantity
+
+			if _, err := vehicleRepo.UpdateVehicle(
+				ctx,
+				vehicle,
+			); err != nil {
+				return err
+			}
+		}
+
+		return bookingRepo.UpdateBookingStatus(
+			ctx,
+			booking.ID,
+			status,
+		)
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	booking.BookingStatus = status
+
+	return booking, nil
+}
+
+func validateBookingStatusTransition(
+	current string,
+	next string,
+) error {
+
+	switch current {
+
+	case framework.BookingStatusBooked:
+		if next != framework.BookingStatusPickedUp {
+			return domainerror.ErrInvalidBookingStatusTransition
+		}
+
+	case framework.BookingStatusPickedUp:
+		if next != framework.BookingStatusCompleted {
+			return domainerror.ErrInvalidBookingStatusTransition
+		}
+
+	case framework.BookingStatusCompleted:
+		return domainerror.ErrBookingAlreadyCompleted
+	}
+
+	return nil
+}
