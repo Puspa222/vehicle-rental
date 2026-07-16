@@ -17,7 +17,7 @@ import BookingCard from '@/components/BookingCard';
 import type { Booking } from '@/lib/types';
 
 const STATUS_TABS = [
-  { label: 'All', value: '' },
+  { label: 'All', value: 'TOTAL' },
   { label: 'Active', value: 'BOOKED' },
   { label: 'Picked Up', value: 'PICKUPED' },
   { label: 'Completed', value: 'COMPLETED' },
@@ -43,6 +43,11 @@ export default function CustomerBookingsScreen() {
     queryFn: () => api.bookings.getMyBookings(params),
   });
 
+  const {data: countData, isLoading: isCountLoading, refetch: refetchCount} = useQuery({
+    queryKey: ['booking-count'],
+    queryFn: () => api.bookings.getBookingCount(),
+  });
+
   const bookings = data?.items ?? [];
 
   const onRefresh = useCallback(async () => {
@@ -51,13 +56,15 @@ export default function CustomerBookingsScreen() {
     setRefreshing(false);
   }, [refetch]);
 
+  
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: topPad + 8 }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>My Bookings</Text>
-        {data?.total != null && (
+        {countData?.total != null && (
           <Text style={[styles.count, { color: colors.mutedForeground }]}>
-            {data.total} total
+            {countData.total} total
           </Text>
         )}
       </View>
@@ -87,6 +94,7 @@ export default function CustomerBookingsScreen() {
               ]}
             >
               {item.label}
+              
             </Text>
           </TouchableOpacity>
         )}
