@@ -40,7 +40,6 @@ const (
 
 const (
 	BookingStatusBooked    = "BOOKED"
-	BookingStatusActive    = "ACTIVE"
 	BookingStatusCompleted = "COMPLETED"
 	BookingStatusCancelled = "CANCELLED"
 	BookingStatusPickedUp  = "PICKED_UP"

@@ -35,10 +35,7 @@ func RegisterRoute(
 
 	tags := []string{"Booking"}
 
-	// =========================
 	// Customer Create Booking
-	// =========================
-
 	huma.Register(
 		r.humaRouter.API,
 		huma.Operation{
@@ -53,10 +50,7 @@ func RegisterRoute(
 		r.controller.HandleCreateBooking,
 	)
 
-	// =========================
 	// Customer My Bookings
-	// =========================
-
 	huma.Register(
 		r.humaRouter.API,
 		huma.Operation{
@@ -71,10 +65,7 @@ func RegisterRoute(
 		r.controller.HandleMyBookings,
 	)
 
-	// =========================
 	// Get Booking By ID
-	// =========================
-
 	huma.Register(
 		r.humaRouter.API,
 		huma.Operation{
@@ -89,10 +80,7 @@ func RegisterRoute(
 		r.controller.HandleGetBookingByID,
 	)
 
-	// =========================
 	// Business Owner Bookings
-	// =========================
-
 	huma.Register(
 		r.humaRouter.API,
 		huma.Operation{
@@ -107,10 +95,7 @@ func RegisterRoute(
 		r.controller.HandleBusinessBookings,
 	)
 
-	// =========================
 	// Admin All Bookings
-	// =========================
-
 	huma.Register(
 		r.humaRouter.API,
 		huma.Operation{
@@ -123,5 +108,46 @@ func RegisterRoute(
 			Middlewares: protectedMiddlewares,
 		},
 		r.controller.HandleAdminBookings,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "booking-count",
+			Method:      http.MethodGet,
+			Path:        "/bookings/count",
+			Summary:     "Booking Count",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleCustomerBookingSummary,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "business-booking-count",
+			Method:      http.MethodGet,
+			Path:        "/business/bookings/count",
+			Summary:     "Business Booking Count",
+			Description: "Returns booking counts by status for the authenticated business.",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleBusinessBookingSummary,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "admin-booking-count",
+			Method:      http.MethodGet,
+			Path:        "/admin/bookings/count",
+			Summary:     "Admin Booking Count",
+			Description: "Returns booking counts by status for all bookings.",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleAdminBookingSummary,
 	)
 }
