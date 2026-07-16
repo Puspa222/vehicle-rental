@@ -20,10 +20,12 @@ export interface BusinessOwner {
   contactNumber2?: string;
   registrationNumber: string;
   panNumber: string;
+  panPhoto?: string;
   address: string;
   citizenshipFront?: string;
   citizenshipBack?: string;
   businessPhoto?: string;
+  registrationPhoto?: string;
   status: BusinessStatus;
   kycStatus: string;
   dateRegistered: string;
