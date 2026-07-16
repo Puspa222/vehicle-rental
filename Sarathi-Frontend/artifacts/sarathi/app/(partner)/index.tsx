@@ -35,22 +35,36 @@ export default function PartnerHomeScreen() {
 
   const { data: vehiclesData, isLoading: vehLoading, refetch: refetchVeh } = useQuery({
     queryKey: ['vehicles-mine', business?.id],
-    queryFn: () => api.vehicles.list({ page:"1", limit: "30",business_id: business?.id ?? '' }),
+    queryFn: () => api.vehicles.list({ page: "1", limit: "30", business_id: business?.business_details?.id ?? '' }),
     enabled: !!business?.id && business.business_details?.kyc_status === 'APPROVED',
-
   });
 
-  const isLoading = bizLoading;
+  const { data: countData, isLoading: isCountLoading, refetch: refetchCount } = useQuery({
+    queryKey: ['booking-count'],
+    queryFn: () => api.bookings.getBookingCount(),
+    enabled: !!business?.id && business.business_details?.kyc_status === 'APPROVED',
+  });
+
+  const isLoading = bizLoading || isCountLoading;
   const [refreshing, setRefreshing] = React.useState(false);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([refetchBiz(), refetchVeh()]);
+    await Promise.all([refetchBiz(), refetchVeh(), refetchCount()]);
     setRefreshing(false);
-  }, [refetchBiz, refetchVeh]);
+  }, [refetchBiz, refetchVeh, refetchCount]);
 
   const kycStatus = business?.business_details?.kyc_status;
   const kycCompleted = business?.business_details?.details_completed;
+
+  // Calculate total available vehicles
+  const totalAvailable = vehiclesData?.items?.reduce((s, v) => s + v.available_number, 0) ?? 0;
+  
+  // Booking stats
+  const totalBookings = countData?.total ?? 0;
+  const bookedCount = countData?.booked ?? 0;
+  const completedCount = countData?.completed ?? 0;
+  const pickedUpCount = countData?.picked_up ?? 0;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -107,13 +121,13 @@ export default function PartnerHomeScreen() {
             </Text>
           </View>
         ) : kycStatus === 'REJECTED' ? (
-       <View style={[styles.kycCard, { backgroundColor: colors.destructive + '18', borderColor: colors.accent + '40' }]}>
+          <View style={[styles.kycCard, { backgroundColor: colors.destructive + '18', borderColor: colors.accent + '40' }]}>
             <Ionicons name="ban-sharp" size={40} color={colors.destructive} />
             <Text style={[styles.kycTitle, { color: colors.foreground }]}>
               Verification Rejected
             </Text>
             <Text style={[styles.kycDesc, { color: colors.mutedForeground }]}>
-             Check your mail for reason. Verify your identity and business to start listing vehicles on Sarathi.
+              Check your mail for reason. Verify your identity and business to start listing vehicles on Sarathi.
             </Text>
             <TouchableOpacity
               style={[styles.kycBtn, { backgroundColor: colors.accent }]}
@@ -127,7 +141,7 @@ export default function PartnerHomeScreen() {
         ) : kycStatus === 'APPROVED' ? (
           // KYC Approved - show dashboard
           <View style={styles.dashboard}>
-            {/* Stats row */}
+            {/* Stats row - Vehicles */}
             <View style={styles.statsRow}>
               <StatCard
                 label="Total Vehicles"
@@ -137,12 +151,68 @@ export default function PartnerHomeScreen() {
               />
               <StatCard
                 label="Available"
-                value={String(
-                  vehiclesData?.items?.reduce((s, v) => s + v.available_number, 0) ?? 0,
-                )}
+                value={String(totalAvailable)}
                 icon="checkmark-circle-outline"
                 colors={colors}
               />
+            </View>
+
+            {/* Stats row - Bookings */}
+            <View style={styles.statsRow}>
+              <StatCard
+                label="Total Bookings"
+                value={String(totalBookings)}
+                icon="calendar-outline"
+                colors={colors}
+              />
+              <StatCard
+                label="Active"
+                value={String(bookedCount + pickedUpCount)}
+                icon="time-outline"
+                colors={colors}
+              />
+              <StatCard
+                label="Completed"
+                value={String(completedCount)}
+                icon="checkmark-done-outline"
+                colors={colors}
+              />
+            </View>
+
+            {/* Quick Actions */}
+            <View style={styles.quickActions}>
+              <TouchableOpacity
+                style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={() => router.push('/(partner)/vehicles')}
+              >
+                <View style={[styles.actionIcon, { backgroundColor: colors.primary + '20' }]}>
+                  <Ionicons name="car-outline" size={24} color={colors.primary} />
+                </View>
+                <Text style={[styles.actionLabel, { color: colors.foreground }]}>My Vehicles</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={() => router.push('/(partner)/bookings')}
+              >
+                <View style={[styles.actionIcon, { backgroundColor: colors.accent + '20' }]}>
+                  <Ionicons name="calendar-outline" size={24} color={colors.accent} />
+                </View>
+                <Text style={[styles.actionLabel, { color: colors.foreground }]}>Bookings</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={() => router.push('/(partner)/vehicle-add')}
+              >
+                <View style={[styles.actionIcon, { backgroundColor: colors.success + '20' }]}>
+                  <Ionicons name="add-circle-outline" size={24} color={colors.success} />
+                </View>
+                <Text style={[styles.actionLabel, { color: colors.foreground }]}>Add Vehicle</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+              </TouchableOpacity>
             </View>
 
             {/* Vehicles */}
@@ -214,7 +284,7 @@ function StatCard({
 }) {
   return (
     <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Ionicons name={icon} size={22} color={colors.primary} />
+      <Ionicons name={icon} size={20} color={colors.primary} />
       <Text style={[styles.statValue, { color: colors.foreground }]}>{value}</Text>
       <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{label}</Text>
     </View>
@@ -265,14 +335,14 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 12 },
   statCard: {
     flex: 1,
-    padding: 16,
-    borderRadius: 14,
+    padding: 14,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
-  statValue: { fontSize: 26, fontFamily: 'Inter_700Bold' },
-  statLabel: { fontSize: 12, fontFamily: 'Inter_400Regular' },
+  statValue: { fontSize: 22, fontFamily: 'Inter_700Bold' },
+  statLabel: { fontSize: 11, fontFamily: 'Inter_400Regular', textAlign: 'center' },
   section: { gap: 12 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: 17, fontFamily: 'Inter_600SemiBold' },
@@ -304,4 +374,28 @@ const styles = StyleSheet.create({
   bizLoc: { fontSize: 12, fontFamily: 'Inter_400Regular' },
   approvedBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   approvedText: { fontSize: 12, fontFamily: 'Inter_600SemiBold' },
+  quickActions: {
+    flexDirection: 'column',
+    gap: 10,
+  },
+  actionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 12,
+  },
+  actionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+  },
 });

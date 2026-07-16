@@ -53,6 +53,19 @@ export default function CustomerLayout() {
           ),
         }}
       />
+                  <Tabs.Screen
+              name="customer_bookings"
+              options={{
+                title: 'Bookings',
+                tabBarIcon: ({ color, focused }) => (
+                  <Ionicons
+                    name={focused ? 'calendar' : 'calendar-outline'}
+                    size={24}
+                    color={color}
+                  />
+                ),
+              }}
+            />
       <Tabs.Screen
         name="profile"
         options={{
@@ -62,8 +75,9 @@ export default function CustomerLayout() {
           ),
         }}
       />
-      {/* Non-tab screens */}
-      {/* <Tabs.Screen name="rental" options={{ href: null }} /> */}
+        {/* Non-tab screens */}
+      <Tabs.Screen name="rental" options={{ href: null }} />
+      <Tabs.Screen name="book" options={{ href: null }} />
     </Tabs>
   );
 }

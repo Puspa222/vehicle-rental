@@ -11,6 +11,10 @@ import type {
   District,
   Me,
   LocalBody,
+  Booking,
+  BookingCreateDTO,
+  PaginatedBookings,
+  BookingCount,
 } from './types';
 
 export const API_URL = process.env['EXPO_PUBLIC_API_URL'] || 'http://localhost:8080';
@@ -192,6 +196,28 @@ whoAmI:{
 
     update: (id: string, data: Partial<VehicleCreateDTO>) =>
       request<Vehicle>('PUT', `/vehicles/${id}`, data, true),
+  },
+
+   bookings: {
+    create: (data: BookingCreateDTO) =>
+      request<Booking>('POST', '/bookings', data, true),
+
+    getMyBookings: (params?: Record<string, string>) => {
+      const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+      return request<PaginatedBookings>('GET', `/bookings${qs}`, undefined, true);
+    },
+
+    getBusinessBookings: (params?: Record<string, string>) => {
+      const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+      return request<PaginatedBookings>('GET', `/business/bookings${qs}`, undefined, true);
+    },
+
+    getBookingCount: () => {
+      return request<BookingCount>('GET', '/business/bookings/count', undefined, true);
+    },
+
+    updateStatus: (id: string, status: string) =>
+      request<Booking>('PATCH', `/bookings/${id}/status`, { booking_status: status }, true),
   },
 
   location: {
