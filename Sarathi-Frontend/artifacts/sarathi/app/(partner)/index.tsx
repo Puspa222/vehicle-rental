@@ -59,6 +59,7 @@ export default function PartnerHomeScreen() {
 
   // Calculate total available vehicles
   const totalAvailable = vehiclesData?.items?.reduce((s, v) => s + v.available_number, 0) ?? 0;
+  const totalVehicle = vehiclesData?.items?.reduce((s,v)=> s + v.total_number,0)?? 0;
   
   // Booking stats
   const totalBookings = countData?.total ?? 0;
@@ -145,7 +146,7 @@ export default function PartnerHomeScreen() {
             <View style={styles.statsRow}>
               <StatCard
                 label="Total Vehicles"
-                value={String(vehiclesData?.total ?? 0)}
+                value={String(totalVehicle)}
                 icon="car-outline"
                 colors={colors}
               />
