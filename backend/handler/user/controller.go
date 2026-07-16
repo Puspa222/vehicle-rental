@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/smtp"
@@ -479,7 +480,11 @@ func (c *Controller) HandleWhoAmI(
 	if user.Role == framework.RoleBusinessOwner {
 		businessDetail, err = c.businessDetailService.FindBusinessDetailByUserID(ctx, userID)
 		if err != nil {
-			return nil, common.HandleResponseError(c.logger, err)
+			if !errors.Is(err, domainerror.ErrBusinessDetailDoesNotExist) {
+				return nil, common.HandleResponseError(c.logger, err)
+			}
+			// No business detail yet
+			businessDetail = nil
 		}
 	}
 
