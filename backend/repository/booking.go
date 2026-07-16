@@ -147,3 +147,38 @@ func (r *BookingRepository) FilterBooking(
 		HasNext: (int(total) - pagination.Limit*(pagination.Page+1)) > 0,
 	}, nil
 }
+
+func (r *BookingRepository) GetBookingSummary(
+	ctx context.Context,
+	filter models.FilterBooking,
+) (*models.BookingSummaryDTO, error) {
+
+	query := r.db.
+		WithContext(ctx).
+		Model(&models.Booking{})
+
+	query, err := filter.GetQuery(query)
+	if err != nil {
+		return nil, common.HandleDBError(err, domainerror.ErrBooking)
+	}
+
+	var result models.BookingSummaryDTO
+
+	if err := query.
+		Select(`
+			COUNT(*) FILTER (WHERE booking_status = ?) AS booked,
+			COUNT(*) FILTER (WHERE booking_status = ?) AS picked_up,
+			COUNT(*) FILTER (WHERE booking_status = ?) AS completed,
+			COUNT(*) AS total
+		`,
+			framework.BookingStatusBooked,
+			framework.BookingStatusPickedUp,
+			framework.BookingStatusCompleted,
+		).
+		Scan(&result).Error; err != nil {
+
+		return nil, common.HandleDBError(err, domainerror.ErrBooking)
+	}
+
+	return &result, nil
+}
