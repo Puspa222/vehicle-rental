@@ -109,3 +109,10 @@ func (f FilterBooking) GetQuery(
 
 	return query, nil
 }
+
+type BookingSummaryDTO struct {
+	Booked    int64 `json:"booked"`
+	PickedUp  int64 `json:"picked_up"`
+	Completed int64 `json:"completed"`
+	Total     int64 `json:"total"`
+}

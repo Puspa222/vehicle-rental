@@ -5,6 +5,7 @@ import (
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	bookingservice "github.com/Puspa222/vehicle-rental/backend/service/booking"
@@ -196,5 +197,63 @@ func (c *Controller) HandleAdminBookings(
 			Items:   items,
 			HasNext: result.HasNext,
 		},
+	}, nil
+}
+
+func (c *Controller) HandleCustomerBookingSummary(
+	ctx context.Context,
+	input *common.EmptyRequest,
+) (*common.Response[models.BookingSummaryDTO], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	result, err := c.service.CustomerBookingSummary(ctx, userID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	return &common.Response[models.BookingSummaryDTO]{
+		Body: *result,
+	}, nil
+}
+
+func (c *Controller) HandleBusinessBookingSummary(
+	ctx context.Context,
+	input *common.EmptyRequest,
+) (*common.Response[models.BookingSummaryDTO], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	result, err := c.service.BusinessBookingSummary(
+		ctx,
+		userID,
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	return &common.Response[models.BookingSummaryDTO]{
+		Body: *result,
+	}, nil
+}
+
+func (c *Controller) HandleAdminBookingSummary(
+	ctx context.Context,
+	input *common.EmptyRequest,
+) (*common.Response[models.BookingSummaryDTO], error) {
+
+	result, err := c.service.AdminBookingSummary(ctx)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	return &common.Response[models.BookingSummaryDTO]{
+		Body: *result,
 	}, nil
 }

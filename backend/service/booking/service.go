@@ -196,3 +196,39 @@ func (s *Service) FilterAdminBookings(
 		filter,
 	)
 }
+
+func (s *Service) CustomerBookingSummary(
+	ctx context.Context,
+	userID string,
+) (*models.BookingSummaryDTO, error) {
+
+	filter := models.FilterBooking{
+		UserID: userID,
+	}
+
+	return s.repo.GetBookingSummary(ctx, filter)
+}
+
+func (s *Service) BusinessBookingSummary(
+	ctx context.Context,
+	userID string,
+) (*models.BookingSummaryDTO, error) {
+
+	business, err := s.businessRepo.FindBusinessDetailByUserID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	filter := models.FilterBooking{
+		BusinessID: business.ID,
+	}
+
+	return s.repo.GetBookingSummary(ctx, filter)
+}
+
+func (s *Service) AdminBookingSummary(
+	ctx context.Context,
+) (*models.BookingSummaryDTO, error) {
+
+	return s.repo.GetBookingSummary(ctx, models.FilterBooking{})
+}
