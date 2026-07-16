@@ -1,0 +1,149 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/Puspa222/vehicle-rental/backend/packages/common"
+	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
+	"github.com/Puspa222/vehicle-rental/backend/packages/models"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+
+	"gorm.io/gorm"
+)
+
+type BookingRepository struct {
+	logger framework.Logger
+	db     *gorm.DB
+}
+
+func NewBookingRepository(
+	logger framework.Logger,
+	db *gorm.DB,
+) *BookingRepository {
+
+	return &BookingRepository{
+		logger,
+		db,
+	}
+}
+
+func (r *BookingRepository) GetDB() *gorm.DB {
+	return r.db
+}
+
+func (r *BookingRepository) WithTx(
+	tx *gorm.DB,
+) *BookingRepository {
+
+	return &BookingRepository{
+		db:     tx,
+		logger: r.logger,
+	}
+}
+
+func (r *BookingRepository) Transaction(
+	ctx context.Context,
+	fn func(repo *BookingRepository) error,
+) error {
+
+	tx := r.db.WithContext(ctx).Begin()
+	if tx.Error != nil {
+		return tx.Error
+	}
+
+	repo := r.WithTx(tx)
+
+	if err := fn(repo); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit().Error
+}
+
+func (r *BookingRepository) CreateBooking(
+	ctx context.Context,
+	booking *models.Booking,
+) (*models.Booking, error) {
+
+	if err := r.db.
+		WithContext(ctx).
+		Create(booking).
+		Error; err != nil {
+		r.logger.Error("[booking] error: CreateBooking::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBooking)
+	}
+	return booking, nil
+}
+
+func (r *BookingRepository) GetBookingByID(
+	ctx context.Context,
+	id string,
+) (*models.Booking, error) {
+
+	var booking models.Booking
+
+	err := r.db.
+		WithContext(ctx).
+		Preload("User").
+		Preload("Vehicle").
+		Preload("Business").
+		Preload("Business.Owner").
+		Where("id = ?", id).
+		First(&booking).
+		Error
+
+	if err != nil {
+		r.logger.Error("[booking] error: GetBookingByID::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBooking)
+	}
+
+	return &booking, nil
+}
+
+func (r *BookingRepository) FilterBooking(
+	ctx context.Context,
+	pagination *common.Pagination,
+	filter models.FilterBooking,
+) (*common.PaginatedResult[models.Booking], error) {
+
+	var bookings []models.Booking
+
+	var total int64
+
+	query := r.db.
+		WithContext(ctx).
+		Model(&models.Booking{}).
+		Preload("Vehicle").
+		Preload("Business").
+		Preload("User")
+
+	query, err := filter.GetQuery(query)
+
+	if err != nil {
+		r.logger.Error("[booking] error: FilterBooking::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBooking)
+	}
+	var sortOrder string
+
+	err = query.
+		Order(sortOrder).
+		Limit(pagination.Limit).
+		Offset(pagination.Page * pagination.Limit).
+		Find(&bookings).
+		Offset(-1).
+		Limit(-1).
+		Count(&total).
+		Error
+
+	if err != nil {
+		r.logger.Error("[booking] error: FilterBooking::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBooking)
+	}
+
+	return &common.PaginatedResult[models.Booking]{
+		Total:   total,
+		Items:   bookings,
+		HasNext: (int(total) - pagination.Limit*(pagination.Page+1)) > 0,
+	}, nil
+}

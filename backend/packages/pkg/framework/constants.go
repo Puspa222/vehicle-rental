@@ -37,3 +37,16 @@ const (
 	RateLimitRemainingHeader = "x-ratelimit-remaining"
 	RateLimitResetHeader     = "x-ratelimit-reset"
 )
+
+const (
+	BookingStatusBooked    = "BOOKED"
+	BookingStatusActive    = "ACTIVE"
+	BookingStatusCompleted = "COMPLETED"
+	BookingStatusCancelled = "CANCELLED"
+	BookingStatusPickedUp  = "PICKED_UP"
+)
+
+const (
+	PaymentStatusUnpaid = "UNPAID"
+	PaymentStatusPaid   = "PAID"
+)

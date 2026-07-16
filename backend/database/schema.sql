@@ -124,6 +124,7 @@ CREATE TABLE "public"."vehicle" (
     "pricing_type" character varying(100) NULL,
     "amount" integer NOT NULL,
     "note" TEXT,
+    PRIMARY KEY ("id"),
     "business_id" character varying(16) NULL,
     CONSTRAINT "fk_vehicle_business_details" FOREIGN KEY("business_id") REFERENCES "public"."business_details"("id") ON UPDATE CASCADE ON DELETE
     SET NULL
@@ -146,3 +147,57 @@ CREATE TABLE "public"."ai_summary" (
         ON UPDATE CASCADE ON DELETE CASCADE
 );
 CREATE INDEX "idx_ai_summary_deleted_at" ON "public"."ai_summary" ("deleted_at");
+
+CREATE TABLE "public"."booking" (
+    id                        character varying(16) NOT NULL,
+    user_id                   VARCHAR(16) NOT NULL,
+    vehicle_id                VARCHAR(16) NOT NULL,
+    business_id               VARCHAR(16) NOT NULL,
+    pick_up_date              TIMESTAMPTZ NOT NULL,
+    return_date               TIMESTAMPTZ NOT NULL,
+    pricing_type              VARCHAR(20) NOT NULL,
+    price_per_unit            NUMERIC(10,2) NOT NULL,
+    rental_duration           INTEGER NOT NULL,
+    booked_vehicle_quantity   INTEGER NOT NULL DEFAULT 1,
+    total_cost                NUMERIC(10,2) NOT NULL,
+    booking_status            VARCHAR(20) NOT NULL DEFAULT 'BOOKED',
+    payment_status            VARCHAR(20) NOT NULL DEFAULT 'UNPAID',
+    remarks                   TEXT,
+    created_at                TIMESTAMPTZ DEFAULT NOW(),
+    updated_at                TIMESTAMPTZ DEFAULT NOW(),
+    deleted_at                TIMESTAMPTZ,
+    PRIMARY KEY (id),
+
+    CONSTRAINT fk_booking_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_booking_vehicle
+        FOREIGN KEY (vehicle_id)
+        REFERENCES vehicle(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_booking_business
+        FOREIGN KEY (business_id)
+        REFERENCES business_details(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_booking_dates
+        CHECK (return_date > pick_up_date),
+
+    CONSTRAINT chk_rental_duration
+        CHECK (rental_duration > 0),
+
+    CONSTRAINT chk_booked_vehicle_quantity
+        CHECK (booked_vehicle_quantity > 0),
+
+    CONSTRAINT chk_price_per_unit
+        CHECK (price_per_unit >= 0),
+
+    CONSTRAINT chk_total_cost
+        CHECK (total_cost >= 0)
+);
