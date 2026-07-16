@@ -118,7 +118,7 @@ export interface PaginatedVehicles {
   has_next: boolean;
 }
 
-export const VEHICLE_TYPES = ['Car', 'Motorcycle', 'Van', 'Bus', 'Truck', 'Bicycle', 'Scooter', 'Jeep'];
+export const VEHICLE_TYPES = ['Car', 'Motorcycle','Bicycle', 'Scooter', 'Jeep'];
 export const FUEL_TYPES = ['Petrol', 'Diesel', 'Electric', 'Hybrid', 'CNG'];
 export const PRICING_TYPES = ['Hourly', 'Daily', 'Weekly', 'Monthly'];
 
@@ -183,4 +183,12 @@ export interface PaginatedBookings {
   unread_count: number;
   total_positive?: number;
   total_negative?: number;
+}
+
+export interface BookingCount{
+  total: number;
+  booked: number;
+  completed: number;
+  picked_up: number;
+  cancelled: number;
 }

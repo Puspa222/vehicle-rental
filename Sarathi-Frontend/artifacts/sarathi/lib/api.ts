@@ -14,6 +14,7 @@ import type {
   Booking,
   BookingCreateDTO,
   PaginatedBookings,
+  BookingCount,
 } from './types';
 
 export const API_URL = process.env['EXPO_PUBLIC_API_URL'] || 'http://localhost:8080';
@@ -209,6 +210,10 @@ whoAmI:{
     getBusinessBookings: (params?: Record<string, string>) => {
       const qs = params ? '?' + new URLSearchParams(params).toString() : '';
       return request<PaginatedBookings>('GET', `/business/bookings${qs}`, undefined, true);
+    },
+
+    getBookingCount: () => {
+      return request<BookingCount>('GET', '/business/bookings/count', undefined, true);
     },
 
     updateStatus: (id: string, status: string) =>

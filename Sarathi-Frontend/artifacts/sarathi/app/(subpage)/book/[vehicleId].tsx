@@ -125,7 +125,7 @@ export default function BookVehicleScreen() {
 
   const calculateTotalCost = () => {
     const durationInHours = getRentalDurationInHours(pricingType, rentalDuration);
-    const cost = pricePerUnit * durationInHours * quantity;
+    const cost = pricePerUnit * rentalDuration * quantity;
     setTotalCost(cost);
   };
 
@@ -169,25 +169,7 @@ export default function BookVehicleScreen() {
       };
 
       await api.bookings.create(bookingData);
-      
-      Alert.alert(
-        'Booking Confirmed! 🎉',
-        `Your booking for ${vehicleName} has been confirmed.\n\n` +
-        `📅 Pick-up: ${formatDateTime(pickUpDate)}\n` +
-        `📅 Return: ${formatDateTime(returnDate)}\n` +
-        `💰 Total: Rs. ${totalCost.toFixed(2)}\n` +
-        `🚗 Quantity: ${quantity} vehicle(s)`,
-        [
-          {
-            text: 'View Bookings',
-            onPress: () => router.push('/(customer)/customer_bookings'),
-          },
-          {
-            text: 'Go Home',
-            onPress: () => router.push('/(customer)'),
-          },
-        ]
-      );
+      router.push('/(customer)/customer_bookings');
     } catch (error: any) {
       Alert.alert('Booking Failed', error.message || 'Failed to create booking');
     } finally {
