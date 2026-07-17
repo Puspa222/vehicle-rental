@@ -3,11 +3,11 @@ import { Search, Filter, Check, X, Eye, Mail, Phone, MapPin, Calendar, Layers, C
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { Modal } from '../../../components/ui/Modal';
 import type { BusinessOwner, BusinessStatus } from '../../../types';
+import { updateBusinessStatus } from '../api/api';
+import toast from 'react-hot-toast';
 
 interface BusinessesViewProps {
   businesses: BusinessOwner[];
-  onApprove: (id: string) => void;
-  onReject: (id: string) => void;
 }
 
 // ── Lightbox ───────────────────────────────────────────────────────────────────
@@ -64,11 +64,9 @@ const PhotoThumb: React.FC<{ src?: string; label: string; onOpen: (src: string, 
 
 export const BusinessesView: React.FC<BusinessesViewProps> = ({
   businesses,
-  onApprove,
-  onReject,
 }) => {
-  const [search, setSearch]     = useState('');
-  const [filter, setFilter]     = useState<'All' | BusinessStatus>('All');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'All' | BusinessStatus>('All');
   const [selected, setSelected] = useState<BusinessOwner | null>(null);
   const [lightbox, setLightbox] = useState<{ src: string; label: string } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -87,18 +85,34 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
   const totalPages = Math.ceil(filtered.length / itemsPerPage);
   const paginatedBusinesses = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-  const handleApprove = (id: string) => {
-    onApprove(id);
-    setSelected(prev => (prev?.id === id ? { ...prev, status: 'Approved' } : prev));
+  const handleApprove = async (businessDetailId: string, businessName: string) => {
+    try {
+      await updateBusinessStatus(businessDetailId, 'APPROVED');
+      toast.success(`${businessName} has been approved`);
+      window.location.reload();
+    } catch (error) {
+      toast.error(`Failed to approve ${businessName}`);
+    }
   };
 
-  const handleReject = (id: string) => {
-    onReject(id);
-    setSelected(prev => (prev?.id === id ? { ...prev, status: 'Rejected' } : prev));
+  const handleReject = async (businessDetailId: string, businessName: string) => {
+    try {
+      await updateBusinessStatus(businessDetailId, 'REJECTED');
+      toast.success(`${businessName} has been rejected`);
+      window.location.reload();
+    } catch (error) {
+      toast.error(`Failed to reject ${businessName}`);
+    }
   };
 
-  const handlePending = (id: string) => {
-    setSelected(prev => (prev?.id === id ? { ...prev, status: 'Pending' } : prev));
+  const handlePending = async (businessDetailId: string, businessName: string) => {
+    try {
+      await updateBusinessStatus(businessDetailId, 'PENDING');
+      toast.success(`${businessName} has been marked pending`);
+      window.location.reload();
+    } catch (error) {
+      toast.error(`Failed to mark ${businessName} as pending`);
+    }
   };
 
   const handleAIReview = (id: string) => {
@@ -147,11 +161,12 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
           <table className="table">
             <thead>
               <tr>
+                <th>Business Detail ID</th>
                 <th>Business Name</th>
                 <th>Owner Details</th>
                 <th>Reg. No.</th>
                 <th>Location</th>
-                <th>KYC Status</th>
+                <th>PAN No.</th>
                 <th>Status</th>
                 <th className="text-right">Actions</th>
               </tr>
@@ -162,6 +177,7 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
               ) : (
                 paginatedBusinesses.map(biz => (
                   <tr key={biz.id}>
+                    <td><code className="code">{biz.businessDetailId}</code></td>
                     <td>
                       <p className="fw-600">{biz.businessName}</p>
                       <p className="text-muted text-sm">Joined {biz.dateRegistered}</p>
@@ -172,7 +188,7 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
                     </td>
                     <td><code className="code">{biz.registrationNumber}</code></td>
                     <td className="text-sm">{biz.location}</td>
-                    <td className="text-sm">{biz.kycStatus}</td>
+                    <td className="text-sm">{biz.panNumber}</td>
                     <td><StatusBadge variant={biz.status} /></td>
                     <td>
                       {/* Eye icon ONLY in table row */}
@@ -219,42 +235,55 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
 
               {/* Info grid */}
               <div className="info-grid" style={{ marginBottom: '1.5rem' }}>
-                <InfoItem label="Contact Person"    value={`${selected.firstName} ${selected.lastName}`} />
-                <InfoItem label="Business Name"     value={selected.businessName} />
-                <InfoItem label="Registration No."  value={selected.registrationNumber} />
-                <InfoItem label="PAN Number"        value={selected.panNumber} />
-                <InfoItem label="Email"             value={<><Mail size={13} />{selected.email}</>} />
-                <InfoItem label="Phone"             value={<><Phone size={13} />{selected.phone}</>} />
-                <InfoItem label="Address"           value={<><MapPin size={13} />{selected.address}</>} />
-                <InfoItem label="Date Registered"   value={<><Calendar size={13} />{selected.dateRegistered}</>} />
-                <InfoItem label="Fleet Size"        value={<><Layers size={13} />{selected.fleetSize} Vehicles</>} />
-                <InfoItem label="KYC Status"        value={selected.kycStatus} />
+                <InfoItem label="Contact Person" value={`${selected.firstName} ${selected.lastName}`} />
+                <InfoItem label="Business Name" value={selected.businessName} />
+                <InfoItem label="Registration No." value={selected.registrationNumber} />
+                <InfoItem label="PAN Number" value={selected.panNumber} />
+                <InfoItem label="Email" value={<><Mail size={13} />{selected.email}</>} />
+                <InfoItem label="Phone" value={<><Phone size={13} />{selected.phone}</>} />
+                <InfoItem label="Address" value={<><MapPin size={13} />{selected.address}</>} />
+                <InfoItem label="Date Registered" value={<><Calendar size={13} />{selected.dateRegistered}</>} />
+                <InfoItem label="Fleet Size" value={<><Layers size={13} />{selected.fleetSize} Vehicles</>} />
+                <InfoItem label="KYC Status" value={selected.kycStatus} />
               </div>
 
               {/* Photos — click to enlarge */}
               <p className="text-muted text-xs" style={{ marginBottom: '8px' }}>Click any photo to enlarge</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <PhotoThumb src={selected.businessPhoto}     label="Business Photo"      onOpen={openPhoto} />
-                  <PhotoThumb src={selected.registrationPhoto} label="Registration Photo"  onOpen={openPhoto} />
-                  <PhotoThumb src={selected.panPhoto}          label="PAN Photo"           onOpen={openPhoto} />
+                  <PhotoThumb src={selected.businessPhoto} label="Business Photo" onOpen={openPhoto} />
+                  <PhotoThumb src={selected.registrationPhoto} label="Registration Photo" onOpen={openPhoto} />
+                  <PhotoThumb src={selected.panPhoto} label="PAN Photo" onOpen={openPhoto} />
                 </div>
                 <div style={{ display: 'flex', gap: '0.75rem' }}>
                   <PhotoThumb src={selected.citizenshipFront} label="Citizenship Front" onOpen={openPhoto} />
-                  <PhotoThumb src={selected.citizenshipBack}  label="Citizenship Back"  onOpen={openPhoto} />
+                  <PhotoThumb src={selected.citizenshipBack} label="Citizenship Back" onOpen={openPhoto} />
                   <div style={{ flex: 1 }} /> {/* spacer */}
                 </div>
               </div>
 
               {/* Actions */}
               <div className="modal-body__actions">
-                <button className="btn btn--success btn--full" onClick={() => handleApprove(selected.id)}>
+                <button
+                  className="btn btn--success btn--full"
+                  disabled={!selected.businessDetailId}
+                  onClick={() => handleApprove(selected.businessDetailId, selected.businessName)}
+                >
                   <Check size={15} /> Approve
                 </button>
-                <button className="btn btn--danger btn--full" onClick={() => handleReject(selected.id)}>
+                <button
+                  className="btn btn--danger btn--full"
+                  disabled={!selected.businessDetailId}
+                  onClick={() => handleReject(selected.businessDetailId, selected.businessName)}
+                >
                   <X size={15} /> Reject
                 </button>
-                <button className="btn btn--ghost btn--full" onClick={() => handlePending(selected.id)} style={{ backgroundColor: '#fff3cd', color: '#856404' }}>
+                <button
+                  className="btn btn--ghost btn--full"
+                  disabled={!selected.businessDetailId}
+                  onClick={() => handlePending(selected.businessDetailId, selected.businessName)}
+                  style={{ backgroundColor: '#fff3cd', color: '#856404' }}
+                >
                   <Clock size={15} /> Mark Pending
                 </button>
                 <button className="btn btn--primary btn--full" onClick={() => handleAIReview(selected.id)}>

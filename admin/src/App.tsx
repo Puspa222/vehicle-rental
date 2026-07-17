@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
-import { Sidebar }         from './components/Sidebar/Sidebar';
-import { Header }          from './components/Header/Header';
-import { DashboardView }   from './features/dashboard/components/DashboardView';
-import { BusinessesView }  from './features/Businesses/components/BusinessesView';
-import { UsersView }       from './features/users/components/UsersView';
-import { ReportsView }     from './features/reports/components/ReportsView';
-import { useAdminData }    from './hooks/useAdminData';
+import { Sidebar } from './components/Sidebar/Sidebar';
+import { Header } from './components/Header/Header';
+import { DashboardView } from './features/dashboard/components/DashboardView';
+import { BusinessesView } from './features/Businesses/components/BusinessesView';
+import { UsersView } from './features/users/components/UsersView';
+import { ReportsView } from './features/reports/components/ReportsView';
+import { useAdminData } from './hooks/useAdminData';
+import { useAdminBookings } from './hooks/useAdminBookings';
 import type { NavTab } from './types';
-import { LoginView }       from './features/auth/components/LoginView';
+import { LoginView } from './features/auth/components/LoginView';
 
 const App: React.FC = () => {
-  const [activeTab,  setActiveTab]  = useState<NavTab>('dashboard');
-  const [collapsed,  setCollapsed]  = useState(false);
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [collapsed, setCollapsed] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!localStorage.getItem('adminToken'));
 
   const handleLoginSuccess = (token: string) => {
@@ -25,14 +26,8 @@ const App: React.FC = () => {
     setIsAuthenticated(false);
   };
 
-  const {
-    businesses,
-    users,
-    stats,
-    approveBusiness,
-    rejectBusiness,
-    toggleUserStatus,
-  } = useAdminData();
+  const { businesses, users, stats, loading } = useAdminData();
+  const { bookings } = useAdminBookings();
 
   if (!isAuthenticated) {
     return <LoginView onLoginSuccess={handleLoginSuccess} />;
@@ -55,24 +50,25 @@ const App: React.FC = () => {
         />
 
         <main className="content-area">
-          {activeTab === 'dashboard' && <DashboardView stats={stats} />}
+          {loading ? (
+            <p style={{ padding: '2rem', color: 'var(--text-muted)' }}>Loading…</p>
+          ) : (
+            <>
+              {activeTab === 'dashboard' && (
+                <DashboardView stats={stats} users={users} businesses={businesses} bookings={bookings} />
+              )}
 
-          {activeTab === 'businesses' && (
-            <BusinessesView
-              businesses={businesses}
-              onApprove={approveBusiness}
-              onReject={rejectBusiness}
-            />
+              {activeTab === 'businesses' && (
+                <BusinessesView businesses={businesses} />
+              )}
+
+              {activeTab === 'users' && (
+                <UsersView users={users} />
+              )}
+
+              {activeTab === 'reports' && <ReportsView />}
+            </>
           )}
-
-          {activeTab === 'users' && (
-            <UsersView
-              users={users}
-              onToggleStatus={toggleUserStatus}
-            />
-          )}
-
-          {activeTab === 'reports' && <ReportsView />}
         </main>
       </div>
     </div>

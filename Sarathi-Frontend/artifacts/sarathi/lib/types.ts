@@ -118,6 +118,77 @@ export interface PaginatedVehicles {
   has_next: boolean;
 }
 
-export const VEHICLE_TYPES = ['Car', 'Motorcycle', 'Van', 'Bus', 'Truck', 'Bicycle', 'Scooter', 'Jeep'];
+export const VEHICLE_TYPES = ['Car', 'Motorcycle','Bicycle', 'Scooter', 'Jeep'];
 export const FUEL_TYPES = ['Petrol', 'Diesel', 'Electric', 'Hybrid', 'CNG'];
 export const PRICING_TYPES = ['Hourly', 'Daily', 'Weekly', 'Monthly'];
+
+
+// ── Bookings ────────────────────────────────────────────────────────────────
+
+export type BookingStatus = 'BOOKED' | 'PICKUPED' | 'COMPLETED' | 'CANCELED';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUNDED';
+
+export interface BookingBusiness {
+  id: string;
+  business_name: string;
+  business_photo: string;
+}
+
+export interface BookingUser {
+  id: string;
+  full_name: string;
+  email: string;
+}
+
+export interface Booking {
+  id: string;
+  vehicle_id: string;
+  business_id: string;
+  user_id: string;
+  booked_vehicle_quantity: number;
+  booking_status: BookingStatus;
+  payment_status: PaymentStatus;
+  pick_up_date: string;      // ISO date-time
+  return_date: string;       // ISO date-time
+  rental_duration: number;
+  price_per_unit: number;
+  pricing_type: string;
+  total_cost: number;
+  remarks: string;
+  created_at: string;
+  updated_at: string;
+  business?: BookingBusiness;
+  user?: BookingUser;
+}
+
+export interface BookingCreateDTO {
+  vehicle_id: string;
+  booked_vehicle_quantity: number;
+  pick_up_date: string;
+  return_date: string;
+  rental_duration: number;
+  price_per_unit: number;
+  pricing_type: string;
+  total_cost: number;
+  remarks: string;
+}
+
+export interface PaginatedBookings {
+  items: Booking[] | null;
+  total: number;
+  has_next: boolean;
+  has_before: boolean;
+  next_cursor?: string;
+  before_cursor?: string;
+  unread_count: number;
+  total_positive?: number;
+  total_negative?: number;
+}
+
+export interface BookingCount{
+  total: number;
+  booked: number;
+  completed: number;
+  picked_up: number;
+  cancelled: number;
+}

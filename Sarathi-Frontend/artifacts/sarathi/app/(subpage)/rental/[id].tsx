@@ -55,6 +55,19 @@ export default function RentalDetailScreen() {
   const hasNext = vehiclesData?.has_next ?? false;
   const hasBefore = page > 1;
 
+  const handleBookNow = (vehicle: any) => {
+    router.push({
+      pathname: '/(subpage)/book/[vehicleId]',
+      params: {
+        vehicleId: vehicle.id,
+        vehicleName: `${vehicle.company} ${vehicle.model}`,
+        pricePerUnit: String(vehicle.amount),
+        pricingType: vehicle.pricing_type,
+        available: String(vehicle.available_number),
+      },
+    });
+  };
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -92,7 +105,7 @@ export default function RentalDetailScreen() {
                 backgroundColor: 'rgba(0,0,0,0.45)',
               },
             ]}
-            onPress={() => router.push('/')}
+            onPress={() => router.push("/")}
           >
             <Ionicons name="arrow-back" size={20} color="#fff" />
           </TouchableOpacity>
@@ -104,7 +117,7 @@ export default function RentalDetailScreen() {
           </View>
         ) : (
           <View style={styles.content}>
-            {/* Business */}
+            {/* Business info */}
             <View style={styles.bizBlock}>
               <Text
                 style={[
@@ -132,6 +145,22 @@ export default function RentalDetailScreen() {
                   {business?.address?.district}
                 </Text>
               </View>
+
+              {/* <View style={styles.metaRow}>
+                <Ionicons
+                  name="document-text-outline"
+                  size={15}
+                  color={colors.mutedForeground}
+                />
+                <Text
+                  style={[
+                    styles.metaText,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
+                  PAN: {business?.pan_number}
+                </Text>
+              </View> */}
 
               <View
                 style={[
@@ -194,10 +223,28 @@ export default function RentalDetailScreen() {
               ) : (
                 <>
                   {vehicles.map(vehicle => (
-                    <VehicleCard
-                      key={vehicle.id}
-                      vehicle={vehicle}
-                    />
+                    <View key={vehicle.id} style={styles.vehicleWrapper}>
+                      <VehicleCard vehicle={vehicle} />
+                      
+                      {vehicle.available_number > 0 ? (
+                        <TouchableOpacity
+                          style={[
+                            styles.bookBtn,
+                            { backgroundColor: colors.primary },
+                          ]}
+                          onPress={() => handleBookNow(vehicle)}
+                        >
+                          <Ionicons name="calendar-outline" size={16} color="#fff" />
+                          <Text style={styles.bookBtnText}>Book Now</Text>
+                        </TouchableOpacity>
+                      ) : (
+                        <View style={[styles.unavailableRow, { backgroundColor: colors.muted }]}>
+                          <Text style={[styles.unavailableText, { color: colors.mutedForeground }]}>
+                            Not available right now
+                          </Text>
+                        </View>
+                      )}
+                    </View>
                   ))}
 
                   {isFetching && (
@@ -371,6 +418,40 @@ const styles = StyleSheet.create({
 
   emptyVehText: {
     fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+  },
+
+  vehicleWrapper: {
+    marginBottom: 8,
+  },
+
+  bookBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: -4,
+    marginBottom: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+
+  bookBtnText: {
+    color: '#fff',
+    fontSize: 15,
+    fontFamily: 'Inter_600SemiBold',
+  },
+
+  unavailableRow: {
+    alignItems: 'center',
+    paddingVertical: 10,
+    marginTop: -4,
+    marginBottom: 8,
+    borderRadius: 10,
+  },
+
+  unavailableText: {
+    fontSize: 13,
     fontFamily: 'Inter_400Regular',
   },
 

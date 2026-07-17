@@ -54,7 +54,10 @@ export interface PaginatedBusinessDetails {
   total_positive: number;
   unread_count: number;
 }
+export type UpdateBusinessStatusParams = {
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
 
+}
 export async function getBusinessDetails(
   params: BusinessDetailsParams
 ): Promise<PaginatedBusinessDetails> {
@@ -84,6 +87,34 @@ export async function getBusinessDetails(
     } catch {
       // response wasn't JSON, fall back to default message
     }
+    throw new Error(message);
+  }
+
+  return res.json();
+}
+
+export async function updateBusinessStatus(
+  id: string,
+  status: UpdateBusinessStatusParams['status']
+) {
+  const token = localStorage.getItem('adminToken');
+
+  const res = await fetch(`${BASE_URL}/business-details/kyc/${id}`, {
+    method: 'PATCH',
+    headers: {
+      Accept: 'application/json, application/problem+json',
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ status }),   // ← was { kyc_status: status }
+  });
+
+  if (!res.ok) {
+    let message = 'Failed to update business status';
+    try {
+      const data = await res.json();
+      message = data.message || message;
+    } catch { }
     throw new Error(message);
   }
 
