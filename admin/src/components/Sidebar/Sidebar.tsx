@@ -36,7 +36,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   collapsed,
   onNavigate,
   onToggleCollapse,
-}) => (
+}) => {
+  const adminUserStr = localStorage.getItem('adminUser');
+  const adminUser = adminUserStr ? JSON.parse(adminUserStr) : null;
+  const adminName = adminUser?.full_name || 'Roshan Bhatta';
+  const adminRole = adminUser?.role === 'ADMIN' ? 'Super Admin' : 'Admin';
+  const initials = adminName
+    .split(' ')
+    .map((n: string) => n[0])
+    .join('')
+    .substring(0, 2)
+    .toUpperCase();
+
+  return (
   <aside className={`sidebar ${collapsed ? 'sidebar--collapsed' : ''}`}>
     <img src={logo} alt="Logo" className="sidebar__logo" />
 
@@ -66,13 +78,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     {/* Admin info */}
     <div className="sidebar__footer">
-      <div className="sidebar__avatar">RB</div>
+      <div className="sidebar__avatar">{initials}</div>
       {!collapsed && (
         <div className="sidebar__admin-info">
-          <span className="sidebar__admin-name">Roshan Bhatta</span>
-          <span className="sidebar__admin-role">Super Admin</span>
+          <span className="sidebar__admin-name">{adminName}</span>
+          <span className="sidebar__admin-role">{adminRole}</span>
         </div>
       )}
     </div>
   </aside>
-);
+  );
+};
