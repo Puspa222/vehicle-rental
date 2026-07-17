@@ -22,11 +22,13 @@ from app.tools.overall_score import overall_score
 def _append_summary(existing: list, new: list) -> list:
     return (existing or []) + (new or [])
 
-
+print("Building agent graph...")
 class AgentState(TypedDict):
     messages: Annotated[list, add_messages]
     summary: Annotated[list, _append_summary]
+    access_token: str 
 
+print("Tools  available for the agent:")
 
 tools = [
     fetch_details,
@@ -40,6 +42,7 @@ tools = [
     overall_score,
 ]
 
+print("Binding tools to the LLM...")
 llm_with_tools = llm.bind_tools(tools)
 
 _TOOL_REASONING = {
@@ -55,6 +58,7 @@ _TOOL_REASONING = {
 }
 
 
+print("Defining agent graph nodes...")
 def agent_node(state: AgentState) -> AgentState:
     """Call the LLM with the current conversation history."""
     messages = [SystemMessage(content=SYSTEM_PROMPT)] + state["messages"]
@@ -95,20 +99,28 @@ def summarize_node(state: AgentState) -> AgentState:
     return {"summary": new_entries}
 
 
+print("Binding tools to the ToolNode...")
+
 tool_node = ToolNode(tools)
 
 
 def build_graph():
+    print("Compiling the agent graph...")
     builder = StateGraph(AgentState)
+    print("Adding nodes and edges to the graph...")
     builder.add_node("agent",     agent_node)
+    print("Adding tool node...")
     builder.add_node("tools",     tool_node)
+    print("Adding summarize node...")
     builder.add_node("summarize", summarize_node)
+    print("Adding edges to the graph...")   
     builder.add_edge(START,       "agent")
+    print("Adding conditional edges for tools...")
     builder.add_conditional_edges("agent", tools_condition)
+    print("Adding edge from tools to summarize...")
     builder.add_edge("tools",     "summarize")
+    print("Adding edge from summarize back to agent...")
     builder.add_edge("summarize", "agent")
-
     return builder.compile()
-
-
+print("Building agent graph...")
 graph = build_graph()

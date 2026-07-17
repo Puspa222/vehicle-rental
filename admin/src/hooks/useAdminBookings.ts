@@ -24,7 +24,7 @@ export interface BookingItem {
   updatedAt: string;
 }
 
-export function useAdminBookings() {
+export function useAdminBookings(isAuthenticated: boolean = true) {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -79,8 +79,10 @@ export function useAdminBookings() {
   };
 
   useEffect(() => {
-    fetchBookings();
-  }, []);
+    if (isAuthenticated) {
+      fetchBookings();
+    }
+  }, [isAuthenticated]);
 
   return {
     bookings,

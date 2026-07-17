@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { BusinessOwner, UserItem, DashboardStats } from '../types';
 
-export function useAdminData() {
+export function useAdminData(isAuthenticated: boolean = true) {
   const [businesses, setBusinesses] = useState<BusinessOwner[]>([]);
   const [users, setUsers] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,8 +82,10 @@ export function useAdminData() {
   };
 
   useEffect(() => {
-    fetchDynamicData();
-  }, []);
+    if (isAuthenticated) {
+      fetchDynamicData();
+    }
+  }, [isAuthenticated]);
 
   const stats: DashboardStats = {
     totalUsers: users.length,

@@ -1,11 +1,17 @@
 import os
-from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
+from dotenv import load_dotenv
+load_dotenv()
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
-MODEL_NAME = os.getenv("LLM_MODEL", "qwen3:8b")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+MODEL_NAME = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")  # check console.groq.com for current model names
 
-llm = ChatOllama(
+if not GROQ_API_KEY:
+    raise ValueError("Missing GROQ_API_KEY environment variable")
+
+llm = ChatOpenAI(
     model=MODEL_NAME,
-    base_url=OLLAMA_URL,
+    api_key=GROQ_API_KEY,
+    base_url="https://api.groq.com/openai/v1",
     temperature=0,
 )

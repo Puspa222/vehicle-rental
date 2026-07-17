@@ -2,7 +2,7 @@ from langchain_core.messages import HumanMessage
 from app.graph.agent_graph import graph
 
 
-def ask_llm(user_text: str) -> dict:
+def ask_llm(user_text: str, access_token: str = "") -> dict:
     """
     Run the LangGraph agent with the user's question.
 
@@ -20,11 +20,13 @@ def ask_llm(user_text: str) -> dict:
     """
     initial_state = {
         "messages": [HumanMessage(content=user_text)],
-        "summary":  [],
+        "summary": [],
+        "access_token": access_token,
     }
+    print("Invoking LangGraph agent with user input...")
     final_state = graph.invoke(initial_state)
 
     return {
-        "answer":  final_state["messages"][-1].content,
+        "answer": final_state["messages"][-1].content,
         "summary": final_state.get("summary", []),
     }
