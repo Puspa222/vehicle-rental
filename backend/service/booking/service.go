@@ -270,11 +270,8 @@ func (s *Service) UpdateBookingStatus(
 			if err != nil {
 				return err
 			}
-			if status == framework.BookingStatusCancelled {
-				vehicle.AvailableNumber -= booking.BookedVehicleQuantity
-			} else {
-				vehicle.AvailableNumber += booking.BookedVehicleQuantity
-			}
+
+			vehicle.AvailableNumber += booking.BookedVehicleQuantity
 
 			if _, err := vehicleRepo.UpdateVehicle(
 				ctx,
@@ -300,26 +297,28 @@ func (s *Service) UpdateBookingStatus(
 	return booking, nil
 }
 
-func validateBookingStatusTransition(
-	current string,
-	next string,
-) error {
-
+func validateBookingStatusTransition(current, next string) error {
 	switch current {
 
 	case framework.BookingStatusBooked:
-		if next != framework.BookingStatusPickedUp {
-			return domainerror.ErrInvalidBookingStatusTransition
+		switch next {
+		case framework.BookingStatusPickedUp,
+			framework.BookingStatusCancelled:
+			return nil
 		}
 
 	case framework.BookingStatusPickedUp:
-		if next != framework.BookingStatusCompleted {
-			return domainerror.ErrInvalidBookingStatusTransition
+		switch next {
+		case framework.BookingStatusCompleted:
+			return nil
 		}
 
 	case framework.BookingStatusCompleted:
 		return domainerror.ErrBookingAlreadyCompleted
+
+	case framework.BookingStatusCancelled:
+		return domainerror.ErrBookingAlreadyCancelled
 	}
 
-	return nil
+	return domainerror.ErrInvalidBookingStatusTransition
 }

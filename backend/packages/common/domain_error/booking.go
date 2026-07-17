@@ -17,6 +17,7 @@ var (
 	ErrInvalidBookingStatus           = errorz.ErrBadRequest.Wrap("invalid booking status")
 	ErrInvalidBookingStatusTransition = errorz.ErrBadRequest.Wrap("invalid booking status transtition")
 	ErrBookingAlreadyCompleted        = errorz.ErrBadRequest.Wrap("booking is already completed")
+	ErrBookingAlreadyCancelled        = errorz.ErrBadRequest.Wrap("booking is already cancelled")
 )
 
 var ErrBooking = map[error]bool{
