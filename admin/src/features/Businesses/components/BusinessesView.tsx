@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 
 interface BusinessesViewProps {
   businesses: BusinessOwner[];
+  onStatusChange?: () => void;
 }
 
 // ── Lightbox ───────────────────────────────────────────────────────────────────
@@ -64,13 +65,39 @@ const PhotoThumb: React.FC<{ src?: string; label: string; onOpen: (src: string, 
 
 export const BusinessesView: React.FC<BusinessesViewProps> = ({
   businesses,
+  onStatusChange,
 }) => {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'All' | BusinessStatus>('All');
   const [selected, setSelected] = useState<BusinessOwner | null>(null);
   const [lightbox, setLightbox] = useState<{ src: string; label: string } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [confirmAction, setConfirmAction] = useState<{ id: string; name: string; action: 'APPROVED' | 'REJECTED' | 'PENDING' } | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isAILoading, setIsAILoading] = useState(false);
+  const [aiReview, setAiReview] = useState<{ answer: string; summary: string } | null>(null);
   const itemsPerPage = 10;
+
+  React.useEffect(() => {
+    if (selected?.businessDetailId) {
+      const token = localStorage.getItem('adminToken');
+      const backendUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+      fetch(`${backendUrl}/ai/summary/${selected.businessDetailId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.answer) {
+          setAiReview({ answer: data.answer, summary: data.summary });
+        } else {
+          setAiReview(null);
+        }
+      })
+      .catch(() => setAiReview(null));
+    } else {
+      setAiReview(null);
+    }
+  }, [selected]);
 
   const filtered = businesses.filter(biz => {
     const matchSearch =
@@ -85,38 +112,65 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
   const totalPages = Math.ceil(filtered.length / itemsPerPage);
   const paginatedBusinesses = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-  const handleApprove = async (businessDetailId: string, businessName: string) => {
+  const executeAction = async () => {
+    if (!confirmAction) return;
+    setIsUpdating(true);
     try {
-      await updateBusinessStatus(businessDetailId, 'APPROVED');
-      toast.success(`${businessName} has been approved`);
-      window.location.reload();
+      await updateBusinessStatus(confirmAction.id, confirmAction.action);
+      toast.success(`${confirmAction.name} has been marked as ${confirmAction.action.toLowerCase()}`);
+      if (onStatusChange) onStatusChange();
+      setConfirmAction(null);
+      setSelected(null); // Close details modal after status update
     } catch (error) {
-      toast.error(`Failed to approve ${businessName}`);
+      toast.error(`Failed to update ${confirmAction.name}`);
+    } finally {
+      setIsUpdating(false);
     }
   };
 
-  const handleReject = async (businessDetailId: string, businessName: string) => {
-    try {
-      await updateBusinessStatus(businessDetailId, 'REJECTED');
-      toast.success(`${businessName} has been rejected`);
-      window.location.reload();
-    } catch (error) {
-      toast.error(`Failed to reject ${businessName}`);
-    }
+  const requestAction = (businessDetailId: string, businessName: string, action: 'APPROVED' | 'REJECTED' | 'PENDING') => {
+    setConfirmAction({ id: businessDetailId, name: businessName, action });
   };
 
-  const handlePending = async (businessDetailId: string, businessName: string) => {
+  const handleAIReview = async (detailId: string) => {
+    if (!detailId) return;
+    setIsAILoading(true);
+    const toastId = toast.loading('Initiating AI Review...');
     try {
-      await updateBusinessStatus(businessDetailId, 'PENDING');
-      toast.success(`${businessName} has been marked pending`);
-      window.location.reload();
-    } catch (error) {
-      toast.error(`Failed to mark ${businessName} as pending`);
-    }
-  };
+      const token = localStorage.getItem('adminToken');
+      // Call Python AI Service
+      const aiRes = await fetch(`http://localhost:8000/ask?business_id=${detailId}&access_token=${token}`);
+      if (!aiRes.ok) throw new Error('Failed to get AI review');
+      const aiData = await aiRes.json();
+      
+      const answer = aiData.answer || aiData.Answer || '';
+      let summary = aiData.summary || aiData.Summary || '';
+      if (typeof summary !== 'string') summary = JSON.stringify(summary, null, 2);
 
-  const handleAIReview = (id: string) => {
-    alert(`Initiating AI Review for business ${id}`);
+      // Save to Go Backend
+      const backendUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+      const saveRes = await fetch(`${backendUrl}/ai/summary`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          business_id: detailId,
+          answer: answer,
+          summary: summary
+        })
+      });
+
+      if (!saveRes.ok) throw new Error('Failed to save AI review to backend');
+
+      setAiReview({ answer, summary });
+      toast.success('AI Review completed successfully!', { id: toastId });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'AI Review failed', { id: toastId });
+    } finally {
+      setIsAILoading(false);
+    }
   };
 
   const openPhoto = (src: string, label: string) => setLightbox({ src, label });
@@ -262,32 +316,83 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
                 </div>
               </div>
 
+              {/* AI Review Section */}
+              {aiReview && (
+                <div style={{ marginBottom: '1.5rem', background: 'var(--surface-color, #f8f9fa)', padding: '1.25rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <h4 style={{ marginBottom: '0.75rem', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Cpu size={18} color="var(--primary-color)" /> AI Review Results
+                  </h4>
+                  <div style={{ marginBottom: '1rem' }}>
+                    <h5 style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Answer</h5>
+                    <div style={{ fontSize: '0.9rem', lineHeight: '1.5', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: formatMessyText(aiReview.answer) }} />
+                  </div>
+                  <div>
+                    <h5 style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Summary Log</h5>
+                    <SummaryRenderer summary={aiReview.summary} />
+                  </div>
+                </div>
+              )}
+
               {/* Actions */}
               <div className="modal-body__actions">
                 <button
                   className="btn btn--success btn--full"
                   disabled={!selected.businessDetailId}
-                  onClick={() => handleApprove(selected.businessDetailId, selected.businessName)}
+                  onClick={() => requestAction(selected.businessDetailId, selected.businessName, 'APPROVED')}
                 >
                   <Check size={15} /> Approve
                 </button>
                 <button
                   className="btn btn--danger btn--full"
                   disabled={!selected.businessDetailId}
-                  onClick={() => handleReject(selected.businessDetailId, selected.businessName)}
+                  onClick={() => requestAction(selected.businessDetailId, selected.businessName, 'REJECTED')}
                 >
                   <X size={15} /> Reject
                 </button>
                 <button
                   className="btn btn--ghost btn--full"
                   disabled={!selected.businessDetailId}
-                  onClick={() => handlePending(selected.businessDetailId, selected.businessName)}
+                  onClick={() => requestAction(selected.businessDetailId, selected.businessName, 'PENDING')}
                   style={{ backgroundColor: '#fff3cd', color: '#856404' }}
                 >
                   <Clock size={15} /> Mark Pending
                 </button>
-                <button className="btn btn--primary btn--full" onClick={() => handleAIReview(selected.id)}>
-                  <Cpu size={15} /> AI Review
+                <button
+                  className="btn btn--primary btn--full"
+                  disabled={!selected.businessDetailId || isAILoading}
+                  onClick={() => handleAIReview(selected.businessDetailId)}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                >
+                  <Cpu size={15} /> {isAILoading ? 'Running AI...' : 'AI Review'}
+                </button>
+              </div>
+            </div>
+          </Modal>
+        )}
+
+        {/* Confirmation modal */}
+        {confirmAction && (
+          <Modal title="Confirm Action" onClose={() => setConfirmAction(null)}>
+            <div className="modal-body" style={{ padding: '1.5rem', textAlign: 'center' }}>
+              <p style={{ marginBottom: '1.5rem', fontSize: '1.05rem' }}>
+                Are you sure you want to mark <strong>{confirmAction.name}</strong> as <StatusBadge variant={confirmAction.action === 'APPROVED' ? 'Approved' : confirmAction.action === 'REJECTED' ? 'Rejected' : 'Pending'} />?
+              </p>
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+                <button
+                  className="btn btn--ghost"
+                  onClick={() => setConfirmAction(null)}
+                  disabled={isUpdating}
+                  style={{ minWidth: '100px' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  className={`btn ${confirmAction.action === 'APPROVED' ? 'btn--success' : confirmAction.action === 'REJECTED' ? 'btn--danger' : 'btn--primary'}`}
+                  onClick={executeAction}
+                  disabled={isUpdating}
+                  style={{ minWidth: '100px' }}
+                >
+                  {isUpdating ? 'Updating...' : 'Confirm'}
                 </button>
               </div>
             </div>
@@ -305,3 +410,77 @@ const InfoItem: React.FC<{ label: string; value: React.ReactNode }> = ({ label, 
     <span className="info-item__value flex-row gap-6">{value}</span>
   </div>
 );
+
+// ── Text Formatter Helper ─────────────────────────────────────────────────────
+const formatMessyText = (text: string) => {
+  if (!text) return '';
+  let formatted = text
+    // escape HTML basics to prevent injection if desired, but we assume trusted backend
+    // Format bold text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    // Format newlines
+    .replace(/\n/g, '<br/>')
+    // Format list items
+    .replace(/\* (.*?)(?:<br\/>|$)/g, '<li>$1</li>');
+  
+  // Wrap li in ul if there are any li tags
+  if (formatted.includes('<li>')) {
+    formatted = formatted.replace(/(<li>.*<\/li>)/g, '<ul style="margin-left: 1.25rem; margin-top: 0.25rem;">$1</ul>');
+  }
+  
+  return formatted;
+};
+
+// ── JSON Summary Renderer ─────────────────────────────────────────────────────
+const SummaryRenderer: React.FC<{ summary: string }> = ({ summary }) => {
+  try {
+    const parsed = JSON.parse(summary);
+    if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0].step !== 'undefined') {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem', maxHeight: '350px', overflowY: 'auto', paddingRight: '0.5rem' }}>
+          {parsed.map((item, idx) => (
+            <div key={idx} style={{ 
+              background: '#fff', 
+              borderLeft: '3px solid var(--primary-color)', 
+              padding: '0.75rem 1rem',
+              borderRadius: '0 6px 6px 0',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+              fontSize: '0.85rem'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <span style={{ fontWeight: 600, color: 'var(--text-color)' }}>Step {item.step}: {item.tool}</span>
+              </div>
+              <p style={{ color: 'var(--text-muted)', marginBottom: item.output ? '6px' : '0', lineHeight: '1.4' }}>{item.reasoning}</p>
+              
+              {item.output && (
+                <details style={{ marginTop: '0.5rem' }}>
+                  <summary style={{ cursor: 'pointer', color: 'var(--primary-color)', fontSize: '0.75rem', fontWeight: 500, outline: 'none' }}>View Output</summary>
+                  <pre style={{ 
+                    background: '#f8f9fa', 
+                    padding: '0.6rem', 
+                    borderRadius: '4px', 
+                    overflowX: 'auto',
+                    marginTop: '0.4rem',
+                    fontSize: '0.7rem',
+                    color: '#495057',
+                    border: '1px solid #e9ecef',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word'
+                  }}>
+                    {typeof item.output === 'object' ? JSON.stringify(item.output, null, 2) : String(item.output)}
+                  </pre>
+                </details>
+              )}
+            </div>
+          ))}
+        </div>
+      );
+    }
+  } catch (e) {
+    // If not valid JSON, fallback to standard formatting below
+  }
+
+  return (
+    <div style={{ fontSize: '0.9rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', background: 'rgba(0,0,0,0.03)', padding: '0.75rem', borderRadius: '6px' }} dangerouslySetInnerHTML={{ __html: formatMessyText(summary) }} />
+  );
+};
