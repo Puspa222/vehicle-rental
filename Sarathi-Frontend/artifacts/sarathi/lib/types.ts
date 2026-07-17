@@ -192,3 +192,13 @@ export interface BookingCount{
   picked_up: number;
   cancelled: number;
 }
+
+export interface PaginatedBusinessDetails {
+  total: number;
+  items: BusinessDetail[] | null;
+  has_next: boolean;
+  has_before: boolean;
+  next_cursor?: string;
+  before_cursor?: string;
+  unread_count: number;
+}

@@ -7,6 +7,7 @@ import type {
   Vehicle,
   VehicleCreateDTO,
   PaginatedVehicles,
+  PaginatedBusinessDetails,
   Province,
   District,
   Me,
@@ -113,8 +114,16 @@ whoAmI:{
     getMe: () =>
       request<BusinessDetail>('GET', '/business-details/me', undefined, true),
 
+    
+
     getById: (id: string) =>
       request<BusinessDetail>('GET', `/business-details/${id}`),
+
+       list: (params?: Record<string, string>) => {
+      const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+      return request<PaginatedBusinessDetails>('GET', `/business-details${qs}`);
+    },
+
 
     create: (data: {
       business_name: string;
