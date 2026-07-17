@@ -19,7 +19,7 @@ import type { Booking } from '@/lib/types';
 const STATUS_TABS = [
   { label: 'All', value: 'TOTAL' },
   { label: 'Active', value: 'BOOKED' },
-  { label: 'Picked Up', value: 'PICKUPED' },
+  { label: 'Picked Up', value: 'PICKED_UP' },
   { label: 'Completed', value: 'COMPLETED' },
   { label: 'Canceled', value: 'CANCELED' },
 ];

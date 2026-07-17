@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Alert,
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,17 +15,18 @@ import { useColors } from '@/hooks/useColors';
 import { api } from '@/lib/api';
 import BookingCard from '@/components/BookingCard';
 import type { Booking, BookingStatus } from '@/lib/types';
+import { useDialog } from '@/context/DialogContext';
 
 const STATUS_TABS = [
   { label: 'All', value: '' },
   { label: 'Booked', value: 'BOOKED' },
-  { label: 'Picked Up', value: 'PICKUPED' },
+  { label: 'Picked Up', value: 'PICKED_Up' },
   { label: 'Completed', value: 'COMPLETED' },
   { label: 'Canceled', value: 'CANCELED' },
 ];
 
 const STATUS_CONFIRM: Partial<Record<BookingStatus, string>> = {
-  PICKUPED: 'Mark this booking as picked up?',
+  PICKED_UP: 'Mark this booking as picked up?',
   COMPLETED: 'Mark this booking as completed?',
   CANCELED: 'Cancel this booking? This cannot be undone.',
 };
@@ -35,6 +35,7 @@ export default function PartnerBookingsScreen() {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const queryClient = useQueryClient();
+  const dialog = useDialog();
 
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
   const botPad = Platform.OS === 'web' ? 84 : insets.bottom + 70;
@@ -62,24 +63,23 @@ export default function PartnerBookingsScreen() {
   const handleStatusChange = useCallback(
     (booking: Booking, newStatus: BookingStatus) => {
       const msg = STATUS_CONFIRM[newStatus] ?? `Update status to ${newStatus}?`;
-      Alert.alert('Confirm', msg, [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm',
-          style: newStatus === 'CANCELED' ? 'destructive' : 'default',
-          onPress: async () => {
-            setUpdatingId(booking.id);
-            try {
-              await api.bookings.updateStatus(booking.id, newStatus);
-              await queryClient.invalidateQueries({ queryKey: ['business-bookings'] });
-            } catch (e: unknown) {
-              Alert.alert('Error', e instanceof Error ? e.message : 'Update failed');
-            } finally {
-              setUpdatingId(null);
-            }
-          },
+      dialog.confirm({
+        title: 'Confirm',
+        message: msg,
+        confirmLabel: 'Confirm',
+        variant: newStatus === 'CANCELED' ? 'destructive' : 'default',
+        onConfirm: async () => {
+          setUpdatingId(booking.id);
+          try {
+            await api.bookings.updateBusinessStatus(booking.id, newStatus);
+            await queryClient.invalidateQueries({ queryKey: ['business-bookings'] });
+          } catch (e: unknown) {
+            dialog.alert('Error', e instanceof Error ? e.message : 'Update failed', { variant: 'error' });
+          } finally {
+            setUpdatingId(null);
+          }
         },
-      ]);
+      });
     },
     [queryClient],
   );

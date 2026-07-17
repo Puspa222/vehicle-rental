@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -39,7 +38,7 @@ async function handleLogout() {
 
   const menuItems = [
     { icon: 'heart-outline' as const, label: 'Saved Vehicles', onPress: () => {} },
-    { icon: 'time-outline' as const, label: 'Booking History', onPress: () => {} },
+    { icon: 'time-outline' as const, label: 'Booking History', onPress: () => {router.push('/(customer)/customer_bookings')} },
     { icon: 'help-circle-outline' as const, label: 'Help & Support', onPress: () => {} },
     { icon: 'information-circle-outline' as const, label: 'About Sarathi', onPress: () => {} },
   ];
