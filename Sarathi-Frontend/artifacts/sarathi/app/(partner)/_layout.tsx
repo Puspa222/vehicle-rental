@@ -96,6 +96,8 @@ export default function PartnerLayout() {
       <Tabs.Screen name="kyc-business" options={{ href: null }} />
       <Tabs.Screen name="kyc-pending" options={{ href: null }} />
       <Tabs.Screen name="vehicle-add" options={{ href: null }} />
+      <Tabs.Screen name="vehicle-edit" options={{ href: null }} />
+      <Tabs.Screen name="vehicle-availability" options={{ href: null }} />
     </Tabs>
   );
 }

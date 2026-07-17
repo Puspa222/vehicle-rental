@@ -196,6 +196,14 @@ whoAmI:{
 
     update: (id: string, data: Partial<VehicleCreateDTO>) =>
       request<Vehicle>('PUT', `/vehicles/${id}`, data, true),
+
+    updateAvailability: (id: string, available_number: number) =>
+      request<Vehicle>(
+        'PATCH',
+        `/vehicles/${id}/available-number`,
+        { available_number },
+        true,
+      ),
   },
 
    bookings: {

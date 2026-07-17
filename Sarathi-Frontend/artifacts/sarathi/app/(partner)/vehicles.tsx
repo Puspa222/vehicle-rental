@@ -18,13 +18,12 @@ import { useColors } from '@/hooks/useColors';
 import { api } from '@/lib/api';
 import VehicleCard from '@/components/VehicleCard';
 import type { Vehicle } from '@/lib/types';
-import { useAuth } from '@/context/AuthContext';
 
 export default function VehiclesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useColors();
-  const { user } = useAuth();
+
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
   const botPad = Platform.OS === 'web' ? 84 : insets.bottom + 70;
 
@@ -40,7 +39,7 @@ export default function VehiclesScreen() {
     refetch,
   } = useQuery({
     queryKey: ['vehicles-mine', business?.id],
-    queryFn: () => api.vehicles.list({page:"1", limit:"30", business_id: business?.business_details?.id ?? '' }),
+    queryFn: () => api.vehicles.list({ business_id: business?.id ?? '' }),
     enabled: !!business?.id,
   });
 
@@ -55,7 +54,26 @@ export default function VehiclesScreen() {
   const vehicles = vehiclesData?.items ?? [];
 
   const renderItem = ({ item }: { item: Vehicle }) => (
-    <VehicleCard vehicle={item} />
+    <View style={styles.vehicleItem}>
+      <VehicleCard vehicle={item} />
+      <View style={[styles.actionRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => router.push({ pathname: '/(partner)/vehicle-edit', params: { vehicleId: item.id } })}
+        >
+          <Ionicons name="create-outline" size={15} color={colors.primary} />
+          <Text style={[styles.actionText, { color: colors.primary }]}>Edit</Text>
+        </TouchableOpacity>
+        <View style={[styles.actionDivider, { backgroundColor: colors.border }]} />
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => router.push({ pathname: '/(partner)/vehicle-availability', params: { vehicleId: item.id } })}
+        >
+          <Ionicons name="swap-vertical-outline" size={15} color={'#E8A020'} />
+          <Text style={[styles.actionText, { color: '#E8A020' }]}>Availability</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 
   const isApproved = business?.business_details?.kyc_status === 'APPROVED';
@@ -142,4 +160,24 @@ const styles = StyleSheet.create({
   gatedBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
   gatedTitle: { fontSize: 18, fontFamily: 'Inter_600SemiBold' },
   gatedDesc: { fontSize: 14, fontFamily: 'Inter_400Regular', textAlign: 'center' },
+  vehicleItem: { marginBottom: 12 },
+  actionRow: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderBottomLeftRadius: 14,
+    borderBottomRightRadius: 14,
+    overflow: 'hidden',
+    marginTop: -14,
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+  },
+  actionDivider: { width: StyleSheet.hairlineWidth },
+  actionText: { fontSize: 13, fontFamily: 'Inter_500Medium' },
 });
