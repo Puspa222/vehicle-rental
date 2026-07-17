@@ -20,3 +20,6 @@ easyocr
 numpy
 rapidfuzz
 httpx
+langchain_openai
+
+python-dotenv
