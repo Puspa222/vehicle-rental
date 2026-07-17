@@ -20,7 +20,7 @@ import { api } from '@/lib/api';
 import VehicleCard from '@/components/VehicleCard';
 import type { Vehicle } from '@/lib/types';
 
-const VEHICLE_CATEGORIES = ['All', 'Car', 'Motorcycle', 'Bicycle'];
+const VEHICLE_CATEGORIES = ['All', 'Car', 'Motorcycle', 'Bicycle', 'Scooter'];
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
