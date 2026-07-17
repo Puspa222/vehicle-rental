@@ -270,8 +270,11 @@ func (s *Service) UpdateBookingStatus(
 			if err != nil {
 				return err
 			}
-
-			vehicle.AvailableNumber += booking.BookedVehicleQuantity
+			if status == framework.BookingStatusCancelled {
+				vehicle.AvailableNumber -= booking.BookedVehicleQuantity
+			} else {
+				vehicle.AvailableNumber += booking.BookedVehicleQuantity
+			}
 
 			if _, err := vehicleRepo.UpdateVehicle(
 				ctx,
