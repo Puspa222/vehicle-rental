@@ -26,8 +26,8 @@ const App: React.FC = () => {
     setIsAuthenticated(false);
   };
 
-  const { businesses, users, stats, loading } = useAdminData();
-  const { bookings } = useAdminBookings();
+  const { businesses, users, stats, loading, refetch } = useAdminData(isAuthenticated);
+  const { bookings } = useAdminBookings(isAuthenticated);
 
   if (!isAuthenticated) {
     return <LoginView onLoginSuccess={handleLoginSuccess} />;
@@ -59,7 +59,7 @@ const App: React.FC = () => {
               )}
 
               {activeTab === 'businesses' && (
-                <BusinessesView businesses={businesses} />
+                <BusinessesView businesses={businesses} onStatusChange={refetch} />
               )}
 
               {activeTab === 'users' && (
