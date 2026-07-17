@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Image,
   Platform,
   ActivityIndicator,
@@ -21,12 +20,14 @@ import { VEHICLE_TYPES, FUEL_TYPES, PRICING_TYPES } from '@/lib/types';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import PickerModal from '@/components/PickerModal';
+import { useDialog } from '@/context/DialogContext';
 
 export default function VehicleAddScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const queryClient = useQueryClient();
+  const dialog = useDialog();
 
   const [type, setType] = useState('');
   const [fuelType, setFuelType] = useState('');
@@ -62,7 +63,7 @@ export default function VehicleAddScreen() {
       );
       setPhotos(prev => [...prev, ...urls].slice(0, 5));
     } catch (e: unknown) {
-      Alert.alert('Upload Failed', e instanceof Error ? e.message : 'Photo upload failed');
+      dialog.alert('Upload Failed', e instanceof Error ? e.message : 'Photo upload failed');
     } finally {
       setUploadingPhotos(false);
     }
@@ -99,7 +100,7 @@ export default function VehicleAddScreen() {
       await queryClient.invalidateQueries({ queryKey: ['vehicles-mine'] });
       router.back();
     } catch (e: unknown) {
-      Alert.alert('Error', e instanceof Error ? e.message : 'Failed to create vehicle');
+      dialog.alert('Error', e instanceof Error ? e.message : 'Failed to create vehicle');
     } finally {
       setLoading(false);
     }

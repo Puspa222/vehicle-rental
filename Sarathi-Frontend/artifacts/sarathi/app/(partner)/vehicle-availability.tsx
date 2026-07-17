@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   Platform,
   ActivityIndicator,
 } from 'react-native';
@@ -15,6 +14,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useColors } from '@/hooks/useColors';
 import { api } from '@/lib/api';
 import Button from '@/components/Button';
+import { useDialog } from '@/context/DialogContext';
 
 export default function VehicleAvailabilityScreen() {
   const router = useRouter();
@@ -22,6 +22,7 @@ export default function VehicleAvailabilityScreen() {
   const colors = useColors();
   const queryClient = useQueryClient();
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
+  const dialog = useDialog();
 
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
   const botPad = Platform.OS === 'web' ? 34 : insets.bottom;
@@ -56,7 +57,7 @@ export default function VehicleAvailabilityScreen() {
       await queryClient.invalidateQueries({ queryKey: ['vehicle', vehicleId] });
       router.back();
     } catch (e: unknown) {
-      Alert.alert('Error', e instanceof Error ? e.message : 'Failed to update availability');
+      dialog.alert('Error', e instanceof Error ? e.message : 'Failed to update availability');
     } finally {
       setLoading(false);
     }

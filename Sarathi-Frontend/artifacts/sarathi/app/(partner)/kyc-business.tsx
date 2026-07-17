@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Image,
   Platform,
   ActivityIndicator,
@@ -16,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useColors } from '@/hooks/useColors';
+import { useDialog } from '@/context/DialogContext';
 import { api, uploadToCloudinary } from '@/lib/api';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
@@ -27,6 +27,7 @@ export default function KycBusinessScreen() {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const queryClient = useQueryClient();
+  const dialog = useDialog();
 
   const [businessName, setBusinessName] = useState('');
   const [panNumber, setPanNumber] = useState('');
@@ -104,7 +105,7 @@ export default function KycBusinessScreen() {
         setRegistrationPhoto(url);
       }
     } catch (e: unknown) {
-      Alert.alert('Upload Failed', e instanceof Error ? e.message : 'Upload failed');
+      dialog.alert('Upload Failed', e instanceof Error ? e.message : 'Upload failed');
     } finally {
       setUploadingPhoto(false);
       setUploadingPan(false);
@@ -155,7 +156,7 @@ export default function KycBusinessScreen() {
       await queryClient.invalidateQueries({ queryKey: ['business-me'] });
       router.push('/(partner)/kyc-pending');
     } catch (e: unknown) {
-      Alert.alert('Error', e instanceof Error ? e.message : 'Submission failed');
+      dialog.alert('Error', e instanceof Error ? e.message : 'Submission failed');
     } finally {
       setLoading(false);
     }

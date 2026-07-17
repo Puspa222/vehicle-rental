@@ -5,13 +5,13 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
+import { useDialog } from '@/context/DialogContext';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import Button from '@/components/Button';
@@ -22,6 +22,7 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const { login } = useAuth();
+  const dialog = useDialog();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -65,7 +66,7 @@ export default function LoginScreen() {
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Login failed';
-      Alert.alert('Login Failed', msg);
+      dialog.alert('Login Failed', msg);
     } finally {
       setLoading(false);
     }

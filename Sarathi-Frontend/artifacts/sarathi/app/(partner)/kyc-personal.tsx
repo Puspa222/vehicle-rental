@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Image,
   Platform,
   ActivityIndicator,
@@ -18,11 +17,13 @@ import { useColors } from '@/hooks/useColors';
 import { api, uploadToCloudinary } from '@/lib/api';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import { useDialog } from '@/context/DialogContext';
 
 export default function KycPersonalScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const dialog = useDialog();
 
   const [firstName, setFirstName] = useState('');
   const [middleName, setMiddleName] = useState('');
@@ -74,7 +75,7 @@ export default function KycPersonalScreen() {
       setCitizenshipBack(url);
     }
   } catch (error) {
-    Alert.alert('Upload Failed', error instanceof Error ? error.message : 'Failed to upload image');
+    dialog.alert('Upload Failed', error instanceof Error ? error.message : 'Failed to upload image');
   }
 }
 
@@ -107,7 +108,7 @@ export default function KycPersonalScreen() {
       });
       router.push('/(partner)/kyc-business');
     } catch (e: unknown) {
-      Alert.alert('Error', e instanceof Error ? e.message : 'Submission failed');
+      dialog.alert('Error', e instanceof Error ? e.message : 'Submission failed');
     } finally {
       setLoading(false);
     }

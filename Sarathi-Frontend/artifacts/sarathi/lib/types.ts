@@ -125,7 +125,7 @@ export const PRICING_TYPES = ['Hourly', 'Daily', 'Weekly', 'Monthly'];
 
 // ── Bookings ────────────────────────────────────────────────────────────────
 
-export type BookingStatus = 'BOOKED' | 'PICKUPED' | 'COMPLETED' | 'CANCELED';
+export type BookingStatus = 'BOOKED' | 'PICKED_UP' | 'COMPLETED' | 'CANCELED';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUNDED';
 
 export interface BookingBusiness {
@@ -191,4 +191,14 @@ export interface BookingCount{
   completed: number;
   picked_up: number;
   cancelled: number;
+}
+
+export interface PaginatedBusinessDetails {
+  total: number;
+  items: BusinessDetail[] | null;
+  has_next: boolean;
+  has_before: boolean;
+  next_cursor?: string;
+  before_cursor?: string;
+  unread_count: number;
 }

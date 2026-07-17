@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -13,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { api } from '@/lib/api';
+import { useDialog } from '@/context/DialogContext';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 
@@ -20,6 +20,7 @@ export default function SignupScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const dialog = useDialog();
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,7 +43,7 @@ export default function SignupScreen() {
       router.push({ pathname: '/(auth)/otp', params: { email: trimmed } });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Failed to send OTP';
-      Alert.alert('Error', msg);
+      dialog.alert('Error', msg);
     } finally {
       setLoading(false);
     }

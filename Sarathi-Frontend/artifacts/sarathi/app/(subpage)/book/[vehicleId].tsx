@@ -17,6 +17,7 @@ import { api } from '@/lib/api';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import DatePickerModal from '@/components/DatePickerModal';
+import { useDialog } from '@/context/DialogContext';
 
 export const PRICING_TYPES = ['Hourly', 'Daily', 'Weekly', 'Monthly'];
 
@@ -87,7 +88,7 @@ export default function BookVehicleScreen() {
   const [loadingVehicle, setLoadingVehicle] = useState(false);
   const [vehicleDetails, setVehicleDetails] = useState<any>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
+const dialog = useDialog();
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
 
   // Fetch vehicle details
@@ -171,7 +172,7 @@ export default function BookVehicleScreen() {
       await api.bookings.create(bookingData);
       router.push('/(customer)/customer_bookings');
     } catch (error: any) {
-      Alert.alert('Booking Failed', error.message || 'Failed to create booking');
+      dialog.alert('Booking Failed', error.message || 'Failed to create booking');
     } finally {
       setLoading(false);
     }
