@@ -15,7 +15,7 @@ const STATUS_CONFIG: Record<
   { label: string; color: string; bg: string; icon: keyof typeof Ionicons.glyphMap }
 > = {
   BOOKED: { label: 'Booked', color: '#D97706', bg: '#FEF3C7', icon: 'time-outline' },
-  PICKUPED: { label: 'Picked Up', color: '#2563EB', bg: '#DBEAFE', icon: 'car-outline' },
+  PICKED_UP: { label: 'Picked Up', color: '#2563EB', bg: '#DBEAFE', icon: 'car-outline' },
   COMPLETED: { label: 'Completed', color: '#16A34A', bg: '#DCFCE7', icon: 'checkmark-circle-outline' },
   CANCELED: { label: 'Canceled', color: '#DC2626', bg: '#FEE2E2', icon: 'close-circle-outline' },
 };
@@ -51,9 +51,9 @@ export default function BookingCard({
   const nextActions: { status: BookingStatus; label: string }[] = [];
   if (variant === 'partner' && onStatusChange) {
     if (status === 'BOOKED') {
-      nextActions.push({ status: 'PICKUPED', label: 'Mark Picked Up' });
+      nextActions.push({ status: 'PICKED_UP', label: 'Mark Picked Up' });
       nextActions.push({ status: 'CANCELED', label: 'Cancel' });
-    } else if (status === 'PICKUPED') {
+    } else if (status === 'PICKED_UP') {
       nextActions.push({ status: 'COMPLETED', label: 'Mark Completed' });
     }
   }

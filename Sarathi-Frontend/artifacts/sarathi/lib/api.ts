@@ -235,6 +235,9 @@ whoAmI:{
 
     updateStatus: (id: string, status: string) =>
       request<Booking>('PATCH', `/bookings/${id}/status`, { booking_status: status }, true),
+
+       updateBusinessStatus: (id: string, status: string) =>
+      request<Booking>('PATCH', `/business/bookings/${id}/status`, { booking_status: status }, true),
   },
 
   location: {

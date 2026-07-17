@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Image,
   Platform,
   ActivityIndicator,
@@ -16,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useColors } from '@/hooks/useColors';
+import { useDialog } from '@/context/DialogContext';
 import { api, uploadToCloudinary } from '@/lib/api';
 import { VEHICLE_TYPES, FUEL_TYPES, PRICING_TYPES } from '@/lib/types';
 import Button from '@/components/Button';
@@ -27,6 +27,7 @@ export default function VehicleEditScreen() {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const queryClient = useQueryClient();
+  const dialog = useDialog();
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
 
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
@@ -84,7 +85,7 @@ export default function VehicleEditScreen() {
       const urls = await Promise.all(result.assets.map(a => uploadToCloudinary(a.uri)));
       setPhotos(prev => [...prev, ...urls].slice(0, 5));
     } catch (e: unknown) {
-      Alert.alert('Upload Failed', e instanceof Error ? e.message : 'Photo upload failed');
+      dialog.alert('Upload Failed', e instanceof Error ? e.message : 'Photo upload failed');
     } finally {
       setUploadingPhotos(false);
     }
@@ -127,7 +128,7 @@ export default function VehicleEditScreen() {
       await queryClient.invalidateQueries({ queryKey: ['vehicle', vehicleId] });
       router.back();
     } catch (e: unknown) {
-      Alert.alert('Error', e instanceof Error ? e.message : 'Failed to update vehicle');
+      dialog.alert('Error', e instanceof Error ? e.message : 'Failed to update vehicle');
     } finally {
       setLoading(false);
     }

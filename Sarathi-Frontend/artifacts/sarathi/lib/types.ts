@@ -125,7 +125,7 @@ export const PRICING_TYPES = ['Hourly', 'Daily', 'Weekly', 'Monthly'];
 
 // ── Bookings ────────────────────────────────────────────────────────────────
 
-export type BookingStatus = 'BOOKED' | 'PICKUPED' | 'COMPLETED' | 'CANCELED';
+export type BookingStatus = 'BOOKED' | 'PICKED_UP' | 'COMPLETED' | 'CANCELED';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUNDED';
 
 export interface BookingBusiness {
