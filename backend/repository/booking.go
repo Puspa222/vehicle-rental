@@ -182,3 +182,20 @@ func (r *BookingRepository) GetBookingSummary(
 
 	return &result, nil
 }
+
+func (r *BookingRepository) UpdateBookingStatus(
+	ctx context.Context,
+	bookingID string,
+	status string,
+) error {
+	if err := r.db.
+		WithContext(ctx).
+		Model(&models.Booking{}).
+		Where("id = ?", bookingID).
+		Update("booking_status", status).
+		Error; err != nil {
+		r.logger.Error("[booking] error: UpdateBookingStatus::", err)
+		return common.HandleDBError(err, domainerror.ErrBooking)
+	}
+	return nil
+}

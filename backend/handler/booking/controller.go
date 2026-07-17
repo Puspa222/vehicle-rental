@@ -257,3 +257,32 @@ func (c *Controller) HandleAdminBookingSummary(
 		Body: *result,
 	}, nil
 }
+
+func (c *Controller) HandleUpdateBookingStatus(
+	ctx context.Context,
+	input *common.RequestWithIDPath[BookingStatusUpdateDTO],
+) (*common.Response[BusinessBookingDTO], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	if err := input.Body.Validate(); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	booking, err := c.service.UpdateBookingStatus(
+		ctx,
+		userID,
+		input.ID,
+		input.Body.BookingStatus,
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	return &common.Response[BusinessBookingDTO]{
+		Body: NewBusinessBookingDTO(booking),
+	}, nil
+}

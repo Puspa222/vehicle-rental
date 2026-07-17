@@ -150,4 +150,17 @@ func RegisterRoute(
 		},
 		r.controller.HandleAdminBookingSummary,
 	)
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "update-booking-status",
+			Method:      http.MethodPatch,
+			Path:        "/business/bookings/{id}/status",
+			Summary:     "Update Booking Status",
+			Description: "Updates the status of a booking",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleUpdateBookingStatus,
+	)
 }
