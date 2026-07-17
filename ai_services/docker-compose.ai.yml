@@ -1,7 +1,5 @@
 services:
-  # =========================
-  # AI Service
-  # =========================
+
   ai_service:
     build:
       context: .
@@ -24,6 +22,10 @@ services:
     environment:
       BACKEND_URL: ${BACKEND_URL:-http://go_api:8080}
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     networks:
       - rental_network
