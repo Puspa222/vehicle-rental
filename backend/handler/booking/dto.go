@@ -161,13 +161,14 @@ func NewAdminBookingDTO(m *models.Booking) AdminBookingDTO {
 }
 
 type BookingStatusUpdateDTO struct {
-	BookingStatus string `json:"booking_status" enum:"BOOKED,PICKED_UP,COMPLETED" required:"true"`
+	BookingStatus string `json:"booking_status" enum:"BOOKED,PICKED_UP,COMPLETED,CANCELED" required:"true"`
 }
 
 func (d *BookingStatusUpdateDTO) Validate() error {
 	switch d.BookingStatus {
 	case framework.BookingStatusBooked,
 		framework.BookingStatusPickedUp,
+		framework.BookingStatusCancelled,
 		framework.BookingStatusCompleted:
 		return nil
 	default:
