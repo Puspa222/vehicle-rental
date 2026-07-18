@@ -250,12 +250,12 @@ func (s *Service) UpdateBookingStatus(
 		return nil, err
 	}
 
-	if err := validateBookingStatusTransition(
-		booking.BookingStatus,
-		status,
-	); err != nil {
-		return nil, err
-	}
+	// if err := validateBookingStatusTransition(
+	// 	booking.BookingStatus,
+	// 	status,
+	// ); err != nil {
+	// 	return nil, err
+	// }
 
 	err = s.repo.Transaction(ctx, func(bookingRepo *repository.BookingRepository) error {
 
@@ -300,26 +300,26 @@ func (s *Service) UpdateBookingStatus(
 	return booking, nil
 }
 
-func validateBookingStatusTransition(
-	current string,
-	next string,
-) error {
+// func validateBookingStatusTransition(
+// 	current string,
+// 	next string,
+// ) error {
 
-	switch current {
+// 	switch current {
 
-	case framework.BookingStatusBooked:
-		if next != framework.BookingStatusPickedUp {
-			return domainerror.ErrInvalidBookingStatusTransition
-		}
+// 	case framework.BookingStatusBooked:
+// 		if next != framework.BookingStatusPickedUp {
+// 			return domainerror.ErrInvalidBookingStatusTransition
+// 		}
 
-	case framework.BookingStatusPickedUp:
-		if next != framework.BookingStatusCompleted {
-			return domainerror.ErrInvalidBookingStatusTransition
-		}
+// 	case framework.BookingStatusPickedUp:
+// 		if next != framework.BookingStatusCompleted {
+// 			return domainerror.ErrInvalidBookingStatusTransition
+// 		}
 
-	case framework.BookingStatusCompleted:
-		return domainerror.ErrBookingAlreadyCompleted
-	}
+// 	case framework.BookingStatusCompleted:
+// 		return domainerror.ErrBookingAlreadyCompleted
+// 	}
 
-	return nil
-}
+// 	return nil
+// }
