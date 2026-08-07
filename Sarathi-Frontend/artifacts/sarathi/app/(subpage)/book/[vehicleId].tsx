@@ -17,6 +17,7 @@ import { api } from '@/lib/api';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import DatePickerModal from '@/components/DatePickerModal';
+import * as WebBrowser from 'expo-web-browser';
 import { useDialog } from '@/context/DialogContext';
 
 export const PRICING_TYPES = ['Hourly', 'Daily', 'Weekly', 'Monthly'];
@@ -88,7 +89,7 @@ export default function BookVehicleScreen() {
   const [loadingVehicle, setLoadingVehicle] = useState(false);
   const [vehicleDetails, setVehicleDetails] = useState<any>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-const dialog = useDialog();
+  const dialog = useDialog();
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
 
   // Fetch vehicle details
@@ -132,45 +133,61 @@ const dialog = useDialog();
 
   const validate = () => {
     const errs: Record<string, string> = {};
-    
+
     if (quantity < 1) errs.quantity = 'Minimum quantity is 1';
     if (quantity > availableVehicles) errs.quantity = `Only ${availableVehicles} vehicles available`;
     if (!pickUpDate) errs.pickUpDate = 'Select pick-up date';
-    
+
     // Validate pick up is in the future
     if (pickUpDate && pickUpDate < new Date()) {
       errs.pickUpDate = 'Pick-up date must be in the future';
     }
-    
+
     if (rentalDuration < 1) {
       errs.duration = `Minimum rental period is 1 ${pricingType.toLowerCase()}`;
     }
-    
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
   const handleSubmit = async () => {
     if (!validate()) return;
-    
+
     setLoading(true);
     try {
       const durationInHours = getRentalDurationInHours(pricingType, rentalDuration);
-      
+
       const bookingData = {
         vehicle_id: vehicleId,
         booked_vehicle_quantity: quantity,
         pick_up_date: formatDateForAPI(pickUpDate),
         return_date: formatDateForAPI(returnDate),
-        rental_duration: durationInHours,
-        price_per_unit: pricePerUnit,
-        total_cost: totalCost,
-        pricing_type: pricingType,
+        rental_duration: totalCost / pricePerUnit,
+        // price_per_unit: pricePerUnit,
+        // total_cost: totalCost,
+        // pricing_type: pricingType,
         remarks: remarks || 'No additional remarks',
       };
 
-      await api.bookings.create(bookingData);
-      router.push('/(customer)/customer_bookings');
+      const res = await api.bookings.create(bookingData);
+
+      if (res.payment_url) {
+        if (Platform.OS === 'web') {
+          window.open(res.payment_url, '_blank');
+        } else {
+          WebBrowser.openBrowserAsync(res.payment_url);
+        }
+        router.push({
+          pathname: '/(subpage)/payment/verify',
+          params: {
+            pidx: res.pidx,
+            payment_url: encodeURIComponent(res.payment_url),
+          },
+        });
+      } else {
+        router.push('/(customer)/customer_bookings');
+      }
     } catch (error: any) {
       dialog.alert('Booking Failed', error.message || 'Failed to create booking');
     } finally {
@@ -358,7 +375,7 @@ const dialog = useDialog();
 
         {/* Remarks */}
         <Input
-          label="Remarks (Optional)"
+          label="Remarks (Required)"
           value={remarks}
           onChangeText={setRemarks}
           placeholder="Any special requests or notes"
@@ -369,7 +386,7 @@ const dialog = useDialog();
 
         {/* Submit Button */}
         <Button
-          title="Confirm Booking"
+          title="Proceed to Payment"
           onPress={handleSubmit}
           loading={loading}
           size="lg"
@@ -404,20 +421,20 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  backBtn: { 
-    width: 40, 
-    height: 40, 
-    alignItems: 'center', 
+  backBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { 
-    flex: 1, 
-    fontSize: 18, 
-    fontFamily: 'Inter_600SemiBold', 
-    textAlign: 'center' 
+  headerTitle: {
+    flex: 1,
+    fontSize: 18,
+    fontFamily: 'Inter_600SemiBold',
+    textAlign: 'center'
   },
-  content: { 
-    padding: 16, 
+  content: {
+    padding: 16,
     gap: 16,
   },
   infoCard: {
