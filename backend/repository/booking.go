@@ -199,3 +199,24 @@ func (r *BookingRepository) UpdateBookingStatus(
 	}
 	return nil
 }
+
+func (r *BookingRepository) GetCompletedBookingByUserAndBusiness(
+	ctx context.Context,
+	userID string,
+	businessID string,
+) (*models.Booking, error) {
+	var booking models.Booking
+	err := r.db.
+		WithContext(ctx).
+		Where("user_id = ? AND business_id = ? AND booking_status = ?", userID, businessID, framework.BookingStatusCompleted).
+		First(&booking).
+		Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, nil
+		}
+		r.logger.Error("[booking] error: GetCompletedBookingByUserAndBusiness::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrBooking)
+	}
+	return &booking, nil
+}

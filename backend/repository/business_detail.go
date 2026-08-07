@@ -215,3 +215,24 @@ func (r *BusinessDetailRepository) FilterBusinessDetail(
 		HasNext: (int(total) - pagination.Limit*(pagination.Page+1)) > 0,
 	}, nil
 }
+
+func (r *BusinessDetailRepository) UpdateRating(
+	ctx context.Context,
+	businessID string,
+	averageRating float64,
+	totalReviews int64,
+) error {
+	if err := r.db.
+		WithContext(ctx).
+		Model(&models.BusinessDetail{}).
+		Where("id = ?", businessID).
+		Updates(map[string]interface{}{
+			"average_rating": averageRating,
+			"total_reviews":  totalReviews,
+		}).
+		Error; err != nil {
+		r.logger.Error("[business_detail] error: UpdateRating::", err.Error())
+		return common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+	return nil
+}
