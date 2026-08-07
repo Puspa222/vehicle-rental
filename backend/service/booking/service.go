@@ -19,6 +19,7 @@ type Service struct {
 	khaltiClient *khalti.Client
 	logger       framework.Logger
 	userRepo     *repository.UserRepository
+	env          *framework.Env
 }
 
 func NewService(
@@ -29,6 +30,7 @@ func NewService(
 	khaltiClient *khalti.Client,
 	logger framework.Logger,
 	userRepo *repository.UserRepository,
+	env *framework.Env,
 ) *Service {
 	return &Service{
 		repo:         repo,
@@ -38,6 +40,7 @@ func NewService(
 		khaltiClient: khaltiClient,
 		logger:       logger,
 		userRepo:     userRepo,
+		env:          env,
 	}
 }
 
@@ -103,7 +106,7 @@ func (s *Service) CreateBooking(
 
 	khaltiReq := khalti.InitiateRequest{
 		WebsiteURL:      "https://sarathi.com",
-		ReturnURL:       "https://sarathi.com/payment/verify",
+		ReturnURL:       s.env.ReturnURL,
 		Amount:          amountPaisa,
 		PurchaseOrderID: createdBooking.ID,
 		PurchaseOrderNm: "Sarathi Vehicle Rental",
