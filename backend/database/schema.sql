@@ -76,6 +76,9 @@ CREATE TABLE "public"."business_details" (
     "details_completed" BOOLEAN NOT NULL DEFAULT FALSE,
     "kyc_status" VARCHAR(20) NOT NULL DEFAULT 'PENDING',
 
+    "average_rating" NUMERIC(3,2) NOT NULL DEFAULT 0.00,
+    "total_reviews" INTEGER NOT NULL DEFAULT 0,
+
     "created_at" TIMESTAMPTZ,
     "updated_at" TIMESTAMPTZ,
     "deleted_at" TIMESTAMPTZ,
@@ -201,3 +204,36 @@ CREATE TABLE "public"."booking" (
     CONSTRAINT chk_total_cost
         CHECK (total_cost >= 0)
 );
+
+-- Reviews
+CREATE TABLE "public"."reviews" (
+    "id"            character varying(16) NOT NULL,
+    "user_id"       VARCHAR(16) NOT NULL,
+    "business_id"   VARCHAR(16) NOT NULL,
+    "rating"        SMALLINT NOT NULL,
+    "review"        TEXT,
+    "created_at"    TIMESTAMPTZ DEFAULT NOW(),
+    "updated_at"    TIMESTAMPTZ DEFAULT NOW(),
+    "deleted_at"    TIMESTAMPTZ,
+
+    PRIMARY KEY ("id"),
+
+    CONSTRAINT "fk_reviews_user"
+        FOREIGN KEY ("user_id")
+        REFERENCES "public"."users"("id")
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT "fk_reviews_business"
+        FOREIGN KEY ("business_id")
+        REFERENCES "public"."business_details"("id")
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT "chk_rating_range"
+        CHECK (rating >= 1 AND rating <= 5),
+
+    CONSTRAINT "uq_user_business_review" UNIQUE ("user_id", "business_id")
+);
+
+CREATE INDEX "idx_reviews_deleted_at" ON "public"."reviews" ("deleted_at");
