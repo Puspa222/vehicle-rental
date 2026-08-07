@@ -237,3 +237,34 @@ CREATE TABLE "public"."reviews" (
 );
 
 CREATE INDEX "idx_reviews_deleted_at" ON "public"."reviews" ("deleted_at");
+
+CREATE TABLE IF NOT EXISTS "public"."payments" (
+    "id" VARCHAR(16) NOT NULL,
+    "booking_id" VARCHAR(16) NOT NULL,
+    "user_id" VARCHAR(16) NOT NULL,
+    "pidx" VARCHAR(255) UNIQUE NOT NULL,
+    "transaction_id" VARCHAR(255),
+    "amount_paisa" BIGINT NOT NULL,
+    "payment_gateway" VARCHAR(50) NOT NULL DEFAULT 'KHALTI',
+    "payment_status" VARCHAR(50) NOT NULL DEFAULT 'INITIATED', -- INITIATED, COMPLETED, FAILED, CANCELED
+    "payment_url" TEXT,
+    "created_at" TIMESTAMPTZ DEFAULT NOW(),
+    "updated_at" TIMESTAMPTZ DEFAULT NOW(),
+    "deleted_at" TIMESTAMPTZ,
+    PRIMARY KEY ("id"),
+
+    CONSTRAINT "fk_payment_booking"
+        FOREIGN KEY ("booking_id")
+        REFERENCES "booking"("id")
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT "fk_payment_user"
+        FOREIGN KEY ("user_id")
+        REFERENCES "users"("id")
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "idx_payments_pidx" ON "public"."payments" ("pidx");
+CREATE INDEX IF NOT EXISTS "idx_payments_booking_id" ON "public"."payments" ("booking_id");
