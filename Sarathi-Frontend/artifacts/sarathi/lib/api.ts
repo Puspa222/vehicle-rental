@@ -16,6 +16,9 @@ import type {
   BookingCreateDTO,
   PaginatedBookings,
   BookingCount,
+  BusinessReviewsResponseDTO,
+  CreateReviewDTO,
+  UpdateReviewDTO,
 } from './types';
 
 export const API_URL = process.env['EXPO_PUBLIC_API_URL'] || 'http://localhost:8080';
@@ -254,6 +257,40 @@ whoAmI:{
       request<{ items: LocalBody[] }>(
         'GET',
         `/location/localbodies/${districtId}`,
+      ),
+  },
+
+  reviews: {
+    getByBusinessId: (businessId: string, page = 1, limit = 10) =>
+      request<BusinessReviewsResponseDTO>(
+        'GET',
+        `/businesses/${businessId}/reviews?limit=${limit}&page=${page}`,
+        undefined,
+        true,
+      ),
+
+    create: (businessId: string, data: CreateReviewDTO) =>
+      request<{ message: string }>(
+        'POST',
+        `/businesses/${businessId}/reviews`,
+        data,
+        true,
+      ),
+
+    update: (reviewId: string, data: UpdateReviewDTO) =>
+      request<{ message: string }>(
+        'PUT',
+        `/reviews/${reviewId}`,
+        data,
+        true,
+      ),
+
+    delete: (reviewId: string) =>
+      request<{ message: string }>(
+        'DELETE',
+        `/reviews/${reviewId}`,
+        undefined,
+        true,
       ),
   },
 };

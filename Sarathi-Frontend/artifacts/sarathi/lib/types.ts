@@ -202,3 +202,39 @@ export interface PaginatedBusinessDetails {
   before_cursor?: string;
   unread_count: number;
 }
+
+// ── Reviews & Ratings ─────────────────────────────────────────────────────
+
+export interface MyReview {
+  id: string;
+  rating: number;
+  review: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BusinessReview {
+  id: string;
+  rating: number;
+  review: string | null;
+  user_name?: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface BusinessReviewsResponseDTO {
+  average_rating: number;
+  my_review: MyReview | null;
+  reviews: BusinessReview[] | null;
+  total_reviews: number;
+}
+
+export interface CreateReviewDTO {
+  rating: number;
+  review?: string | null;
+}
+
+export interface UpdateReviewDTO {
+  rating: number;
+  review?: string | null;
+}
