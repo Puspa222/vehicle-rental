@@ -7,6 +7,7 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/handler/business_owner_detail"
 	"github.com/Puspa222/vehicle-rental/backend/handler/health"
 	"github.com/Puspa222/vehicle-rental/backend/handler/location"
+	"github.com/Puspa222/vehicle-rental/backend/handler/review"
 	"github.com/Puspa222/vehicle-rental/backend/handler/user"
 	"github.com/Puspa222/vehicle-rental/backend/handler/vehicle"
 	"go.uber.org/fx"
@@ -21,4 +22,5 @@ var Module = fx.Options(
 	location.Module,
 	vehicle.Module,
 	ai_summary.Module,
+	review.Module,
 )

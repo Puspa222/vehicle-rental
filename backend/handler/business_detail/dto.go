@@ -31,6 +31,8 @@ type BusinessDetailDTO struct {
 	RegistrationNumber string              `json:"registration_number"`
 	DetailsCompleted   bool                `json:"details_completed"`
 	KYCStatus          string              `json:"kyc_status"`
+	AverageRating      float64             `json:"average_rating"`
+	TotalReviews       int                 `json:"total_reviews"`
 }
 
 type BusinessDetailCreateDTO struct {
@@ -82,6 +84,8 @@ func (d *BusinessDetailDTO) FromModel(model *models.BusinessDetail) *BusinessDet
 		RegistrationNumber: model.RegistrationNumber,
 		DetailsCompleted:   model.DetailsCompleted,
 		KYCStatus:          model.KYCStatus,
+		AverageRating:      model.AverageRating,
+		TotalReviews:       model.TotalReviews,
 	}
 	if model.Address != nil {
 		res.Address = &BusinessAddressDTO{
