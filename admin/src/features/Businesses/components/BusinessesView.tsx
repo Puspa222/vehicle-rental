@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Search, Filter, Check, X, Eye, Mail, Phone, MapPin, Calendar, Layers, Clock, Cpu } from 'lucide-react';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { Modal } from '../../../components/ui/Modal';
@@ -324,7 +326,9 @@ export const BusinessesView: React.FC<BusinessesViewProps> = ({
                   </h4>
                   <div style={{ marginBottom: '1rem' }}>
                     <h5 style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Answer</h5>
-                    <div style={{ fontSize: '0.9rem', lineHeight: '1.5', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: formatMessyText(aiReview.answer) }} />
+                    <div className="ai-markdown">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{aiReview.answer}</ReactMarkdown>
+                    </div>
                   </div>
                   <div>
                     <h5 style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Summary Log</h5>
@@ -411,25 +415,28 @@ const InfoItem: React.FC<{ label: string; value: React.ReactNode }> = ({ label, 
   </div>
 );
 
-// ── Text Formatter Helper ─────────────────────────────────────────────────────
-const formatMessyText = (text: string) => {
-  if (!text) return '';
-  let formatted = text
-    // escape HTML basics to prevent injection if desired, but we assume trusted backend
-    // Format bold text
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    // Format newlines
-    .replace(/\n/g, '<br/>')
-    // Format list items
-    .replace(/\* (.*?)(?:<br\/>|$)/g, '<li>$1</li>');
-  
-  // Wrap li in ul if there are any li tags
-  if (formatted.includes('<li>')) {
-    formatted = formatted.replace(/(<li>.*<\/li>)/g, '<ul style="margin-left: 1.25rem; margin-top: 0.25rem;">$1</ul>');
-  }
-  
-  return formatted;
-};
+// ── Markdown styles injected once ─────────────────────────────────────────────
+const markdownStyles = `
+  .ai-markdown { font-size: 0.9rem; line-height: 1.6; color: var(--text-color); }
+  .ai-markdown h2 { font-size: 1.05rem; font-weight: 700; margin: 1.1rem 0 0.4rem; border-bottom: 1px solid var(--border-color); padding-bottom: 4px; }
+  .ai-markdown h3 { font-size: 0.95rem; font-weight: 600; margin: 0.9rem 0 0.35rem; color: var(--primary-color); }
+  .ai-markdown p  { margin: 0.35rem 0; }
+  .ai-markdown ul { margin: 0.35rem 0 0.35rem 1.4rem; }
+  .ai-markdown li { margin-bottom: 2px; }
+  .ai-markdown strong { font-weight: 600; }
+  .ai-markdown table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.82rem; }
+  .ai-markdown th { background: var(--primary-color, #4f46e5); color: #fff; padding: 6px 10px; text-align: left; font-weight: 600; }
+  .ai-markdown td { padding: 5px 10px; border-bottom: 1px solid var(--border-color, #e5e7eb); vertical-align: top; }
+  .ai-markdown tr:nth-child(even) td { background: rgba(0,0,0,0.025); }
+  .ai-markdown blockquote { border-left: 3px solid var(--primary-color); padding: 6px 12px; margin: 0.5rem 0; background: rgba(79,70,229,0.05); border-radius: 0 6px 6px 0; color: var(--text-muted); font-style: italic; }
+  .ai-markdown code { background: #f3f4f6; padding: 1px 5px; border-radius: 3px; font-size: 0.8rem; }
+`;
+if (typeof document !== 'undefined' && !document.getElementById('ai-md-styles')) {
+  const s = document.createElement('style');
+  s.id = 'ai-md-styles';
+  s.textContent = markdownStyles;
+  document.head.appendChild(s);
+}
 
 // ── JSON Summary Renderer ─────────────────────────────────────────────────────
 const SummaryRenderer: React.FC<{ summary: string }> = ({ summary }) => {
@@ -481,6 +488,8 @@ const SummaryRenderer: React.FC<{ summary: string }> = ({ summary }) => {
   }
 
   return (
-    <div style={{ fontSize: '0.9rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', background: 'rgba(0,0,0,0.03)', padding: '0.75rem', borderRadius: '6px' }} dangerouslySetInnerHTML={{ __html: formatMessyText(summary) }} />
+    <div className="ai-markdown" style={{ background: 'rgba(0,0,0,0.03)', padding: '0.75rem', borderRadius: '6px' }}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary}</ReactMarkdown>
+    </div>
   );
 };
