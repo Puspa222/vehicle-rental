@@ -29,14 +29,14 @@ func NewController(
 func (c *Controller) HandleCreateBooking(
 	ctx context.Context,
 	input *common.Request[BookingCreateDTO],
-) (*common.Response[BookingBaseDTO], error) {
+) (*common.Response[BookingCreateResponseDTO], error) {
 
 	userID := common.GetUserIDFromContext(ctx)
 	if userID == "" {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
 	}
 
-	booking, err := c.service.CreateBooking(
+	booking, pidx, paymentURL, err := c.service.CreateBooking(
 		ctx,
 		input.Body.ToModel(),
 		userID,
@@ -45,8 +45,41 @@ func (c *Controller) HandleCreateBooking(
 		return nil, common.HandleResponseError(c.logger, err)
 	}
 
-	return &common.Response[BookingBaseDTO]{
-		Body: bookingBase(booking),
+	return &common.Response[BookingCreateResponseDTO]{
+		Body: BookingCreateResponseDTO{
+			Booking:    bookingBase(booking),
+			PIDX:       pidx,
+			PaymentURL: paymentURL,
+		},
+	}, nil
+}
+
+func (c *Controller) HandleVerifyPayment(
+	ctx context.Context,
+	input *common.Request[PaymentVerifyDTO],
+) (*common.Response[PaymentVerifyResponseDTO], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	booking, paymentStatus, err := c.service.VerifyPayment(
+		ctx,
+		input.Body.PIDX,
+		userID,
+	)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	return &common.Response[PaymentVerifyResponseDTO]{
+		Body: PaymentVerifyResponseDTO{
+			Message:       "Payment status processed successfully",
+			PaymentStatus: paymentStatus,
+			BookingStatus: booking.BookingStatus,
+			Booking:       bookingBase(booking),
+		},
 	}, nil
 }
 

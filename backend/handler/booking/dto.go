@@ -60,11 +60,8 @@ type BookingCreateDTO struct {
 	VehicleID             string    `json:"vehicle_id" required:"true"`
 	PickUpDate            time.Time `json:"pick_up_date" required:"true"`
 	ReturnDate            time.Time `json:"return_date" required:"true"`
-	PricingType           string    `json:"pricing_type" required:"true"`
-	PricePerUnit          float64   `json:"price_per_unit" required:"true"`
 	RentalDuration        int       `json:"rental_duration" required:"true"`
 	BookedVehicleQuantity int       `json:"booked_vehicle_quantity" required:"true"`
-	TotalCost             float64   `json:"total_cost" required:"true"`
 	Remarks               string    `json:"remarks"`
 }
 
@@ -83,11 +80,8 @@ func (d *BookingCreateDTO) ToModel() *models.Booking {
 		VehicleID:             d.VehicleID,
 		PickUpDate:            d.PickUpDate,
 		ReturnDate:            d.ReturnDate,
-		PricingType:           d.PricingType,
-		PricePerUnit:          d.PricePerUnit,
 		RentalDuration:        d.RentalDuration,
 		BookedVehicleQuantity: d.BookedVehicleQuantity,
-		TotalCost:             d.TotalCost,
 		Remarks:               d.Remarks,
 	}
 }
@@ -174,4 +168,21 @@ func (d *BookingStatusUpdateDTO) Validate() error {
 	default:
 		return domainerror.ErrInvalidBookingStatus
 	}
+}
+
+type BookingCreateResponseDTO struct {
+	Booking    BookingBaseDTO `json:"booking"`
+	PIDX       string         `json:"pidx"`
+	PaymentURL string         `json:"payment_url"`
+}
+
+type PaymentVerifyDTO struct {
+	PIDX string `json:"pidx" required:"true"`
+}
+
+type PaymentVerifyResponseDTO struct {
+	Message       string         `json:"message"`
+	PaymentStatus string         `json:"payment_status"`
+	BookingStatus string         `json:"booking_status"`
+	Booking       BookingBaseDTO `json:"booking"`
 }

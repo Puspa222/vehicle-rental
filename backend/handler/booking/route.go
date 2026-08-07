@@ -163,4 +163,19 @@ func RegisterRoute(
 		},
 		r.controller.HandleUpdateBookingStatus,
 	)
+
+	// Verify Khalti Payment
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "verify-payment",
+			Method:      http.MethodPost,
+			Path:        "/bookings/verify-payment",
+			Summary:     "Verify Payment",
+			Description: "Verifies Khalti payment status via lookup API and confirms the booking.",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleVerifyPayment,
+	)
 }
