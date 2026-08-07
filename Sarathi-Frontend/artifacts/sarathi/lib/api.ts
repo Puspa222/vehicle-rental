@@ -14,6 +14,8 @@ import type {
   LocalBody,
   Booking,
   BookingCreateDTO,
+  BookingCreateResponseDTO,
+  PaymentVerifyResponseDTO,
   PaginatedBookings,
   BookingCount,
   BusinessReviewsResponseDTO,
@@ -220,7 +222,10 @@ whoAmI:{
 
    bookings: {
     create: (data: BookingCreateDTO) =>
-      request<Booking>('POST', '/bookings', data, true),
+      request<BookingCreateResponseDTO>('POST', '/bookings', data, true),
+
+    verifyPayment: (pidx: string) =>
+      request<PaymentVerifyResponseDTO>('POST', '/bookings/verify-payment', { pidx }, true),
 
     getMyBookings: (params?: Record<string, string>) => {
       const qs = params ? '?' + new URLSearchParams(params).toString() : '';
