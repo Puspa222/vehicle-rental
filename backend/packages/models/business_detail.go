@@ -27,6 +27,9 @@ type BusinessDetail struct {
 
 	KYCStatus string `json:"kyc_status" gorm:"type:varchar(20);default:'PENDING';not null"`
 
+	AverageRating float64 `json:"average_rating" gorm:"type:numeric(3,2);default:0.00;not null"`
+	TotalReviews  int     `json:"total_reviews" gorm:"type:integer;default:0;not null"`
+
 	Owner    BusinessOwnerDetail `json:"owner,omitempty" gorm:"foreignKey:OwnerID;references:ID"`
 	Vehicles []Vehicle           `json:"vehicles,omitempty" gorm:"foreignKey:BusinessID;references:ID"`
 }
