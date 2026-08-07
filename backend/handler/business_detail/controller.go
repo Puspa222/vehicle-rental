@@ -119,6 +119,9 @@ func (c *Controller) HandleUpdateBusinessDetail(
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+	if existingDetail.KYCStatus == framework.KYCStatusApproved {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrKYCAlreadyApproved)
+	}
 
 	existingDetail.BusinessName = input.Body.BusinessName
 	existingDetail.BusinessPhoto = input.Body.BusinessPhoto
