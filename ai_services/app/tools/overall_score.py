@@ -1,18 +1,20 @@
 from langchain.tools import tool
 
 
-
-WEIGHTS = {
-    "company_verification_score": 0.30,  
-    "pan_verification_score": 0.20,        
-    "distance_verification_score": 0.30,   
-    "name_verification_score": 0.20,      
+# ── Component weights (αk) – configurable ───────────────────────────────────
+# Aligns with thesis §3.4.2, Equation (3.2):
+#   Stotal = (αocr·Socr + αreg·Sreg + αcmp·Scmp) / (αocr + αreg + αcmp)
+COMPONENT_WEIGHTS = {
+    "ocr_score": 0.20,          # αocr  – OCR quality score
+    "registration_score": 0.40, # αreg  – Company Registration Checker score
+    "comparison_score": 0.40,   # αcmp  – Compare Details score
 }
 
+# Verification thresholds
 VERIFICATION_THRESHOLDS = {
-    "Verified": 75.0,
+    "Verified":           75.0,
     "Partially Verified": 50.0,
-    "Not Verified": 0.0,
+    "Not Verified":        0.0,
 }
 
 
@@ -20,58 +22,66 @@ VERIFICATION_THRESHOLDS = {
 def overall_score(scores: dict) -> dict:
     """Generates the final weighted verification score and verification decision.
 
-    Expected keys in `scores` dict:
-        - "company_verification_score"  (float 0-100): official_company_name vs user_company_name
-        - "pan_verification_score"      (float 0-100): pan_company_name vs user_company_name
-        - "distance_verification_score" (float 0-100): from distance_calculate category
-        - "name_verification_score"     (float 0-100): average of
-              (official_company_name vs pan_company_name) and
-              (official_address vs pan_address)
+    Implements thesis §3.4.2, Equations (3.1) and (3.2).
 
-    Weightage:
-        - 30% Company Verification
-        - 20% PAN Verification
-        - 30% Distance Verification
-        - 20% Name Verification
+    Each component score (Socr, Sreg, Scmp) should be a pre-computed normalised value
+    in [0, 100] obtained by averaging the weighted field scores within that component
+    using Equation (3.1):
+
+        Sk = 100 × (Σ wki·rki) / (Σ wki)
+
+    Pass all three component scores here to obtain the final total:
+
+        Stotal = (αocr·Socr + αreg·Sreg + αcmp·Scmp) / (αocr + αreg + αcmp)
+
+    The Fetch Tool is intentionally excluded because it retrieves evidence but does
+    not independently validate it (thesis §3.4.2).
+
+    Expected keys in `scores` dict:
+        "ocr_score"          (float 0–100): OCR quality / extraction confidence score (Socr).
+        "registration_score" (float 0–100): Company Registration Checker score (Sreg).
+        "comparison_score"   (float 0–100): Compare Details score (Scmp).
+
+    Component weights:
+        αocr = 0.20,  αreg = 0.40,  αcmp = 0.40
 
     Args:
-        scores (dict): Dictionary containing the four component scores.
+        scores (dict): Dictionary with the three component scores above.
 
     Returns:
         dict: {
-            "component_scores": dict,
-            "overall_score": float,        # 0-100, rounded to 2 decimal places
+            "component_scores":    dict,   # echo of inputs with resolved values
+            "component_weights":   dict,   # weights used
+            "overall_score":       float,  # Stotal, rounded to 2 dp, in [0, 100]
             "verification_status": str     # "Verified" | "Partially Verified" | "Not Verified"
         }
     """
-    company_score = float(scores.get("company_verification_score", 0))
-    pan_score = float(scores.get("pan_verification_score", 0))
-    distance_score = float(scores.get("distance_verification_score", 0))
-    name_score = float(scores.get("name_verification_score", 0))
+    ocr_score  = max(0.0, min(100.0, float(scores.get("ocr_score", 0))))
+    reg_score  = max(0.0, min(100.0, float(scores.get("registration_score", 0))))
+    cmp_score  = max(0.0, min(100.0, float(scores.get("comparison_score", 0))))
 
-    weighted = (
-        company_score * WEIGHTS["company_verification_score"]
-        + pan_score * WEIGHTS["pan_verification_score"]
-        + distance_score * WEIGHTS["distance_verification_score"]
-        + name_score * WEIGHTS["name_verification_score"]
-    )
+    alpha_ocr = COMPONENT_WEIGHTS["ocr_score"]
+    alpha_reg = COMPONENT_WEIGHTS["registration_score"]
+    alpha_cmp = COMPONENT_WEIGHTS["comparison_score"]
+    alpha_sum = alpha_ocr + alpha_reg + alpha_cmp  # always 1.0 but kept general
 
-    final_score = round(weighted, 2)
+    stotal = (alpha_ocr * ocr_score + alpha_reg * reg_score + alpha_cmp * cmp_score) / alpha_sum
+    stotal = round(stotal, 2)
 
-    if final_score >= VERIFICATION_THRESHOLDS["Verified"]:
+    if stotal >= VERIFICATION_THRESHOLDS["Verified"]:
         status = "Verified"
-    elif final_score >= VERIFICATION_THRESHOLDS["Partially Verified"]:
+    elif stotal >= VERIFICATION_THRESHOLDS["Partially Verified"]:
         status = "Partially Verified"
     else:
         status = "Not Verified"
 
     return {
         "component_scores": {
-            "company_verification_score": company_score,
-            "pan_verification_score": pan_score,
-            "distance_verification_score": distance_score,
-            "name_verification_score": name_score,
+            "ocr_score":          ocr_score,
+            "registration_score": reg_score,
+            "comparison_score":   cmp_score,
         },
-        "overall_score": final_score,
+        "component_weights": COMPONENT_WEIGHTS,
+        "overall_score":       stotal,
         "verification_status": status,
     }
