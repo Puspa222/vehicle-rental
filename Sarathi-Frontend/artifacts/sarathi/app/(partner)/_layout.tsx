@@ -98,6 +98,7 @@ export default function PartnerLayout() {
       <Tabs.Screen name="vehicle-add" options={{ href: null }} />
       <Tabs.Screen name="vehicle-edit" options={{ href: null }} />
       <Tabs.Screen name="vehicle-availability" options={{ href: null }} />
+      <Tabs.Screen name="reviews" options={{ href: null }} />
     </Tabs>
   );
 }

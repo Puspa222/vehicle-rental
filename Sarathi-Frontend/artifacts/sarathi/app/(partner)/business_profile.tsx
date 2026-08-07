@@ -38,10 +38,10 @@ export default function PartnerProfileScreen() {
     retry: 1,
   });
 
-async function handleLogout() {
-  await logout();
-  router.replace('/(auth)/welcome');
-}
+  async function handleLogout() {
+    await logout();
+    router.replace('/(auth)/welcome');
+  }
 
   const initials = (user?.full_name ?? 'U')
     .split(' ')
@@ -127,6 +127,15 @@ async function handleLogout() {
             <Ionicons name="chevron-forward" size={16} color={colors.accent} />
           </TouchableOpacity>
         )}
+
+        <TouchableOpacity
+          style={[styles.kycCta, { backgroundColor: colors.accent + '18', borderColor: colors.accent + '50' }]}
+          onPress={() => router.push('/(partner)/reviews')}
+        >
+          <Ionicons name="shield-checkmark-outline" size={20} color={colors.accent} />
+          <Text style={[styles.kycCtaText, { color: colors.accent }]}>Customer Reviews</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.accent} />
+        </TouchableOpacity>
 
         {/* Sign out */}
         <TouchableOpacity
