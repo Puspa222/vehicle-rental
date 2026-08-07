@@ -4,31 +4,40 @@ import (
 	"context"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
+	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/khalti"
 	"github.com/Puspa222/vehicle-rental/backend/repository"
-
-	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
 )
 
 type Service struct {
 	repo         *repository.BookingRepository
 	vehicleRepo  *repository.VehicleRepository
 	businessRepo *repository.BusinessDetailRepository
+	paymentRepo  *repository.PaymentRepository
+	khaltiClient *khalti.Client
 	logger       framework.Logger
+	userRepo     *repository.UserRepository
 }
 
 func NewService(
 	repo *repository.BookingRepository,
 	vehicleRepo *repository.VehicleRepository,
 	businessRepo *repository.BusinessDetailRepository,
+	paymentRepo *repository.PaymentRepository,
+	khaltiClient *khalti.Client,
 	logger framework.Logger,
+	userRepo *repository.UserRepository,
 ) *Service {
 	return &Service{
-		repo,
-		vehicleRepo,
-		businessRepo,
-		logger,
+		repo:         repo,
+		vehicleRepo:  vehicleRepo,
+		businessRepo: businessRepo,
+		paymentRepo:  paymentRepo,
+		khaltiClient: khaltiClient,
+		logger:       logger,
+		userRepo:     userRepo,
 	}
 }
 
@@ -36,55 +45,177 @@ func (s *Service) CreateBooking(
 	ctx context.Context,
 	booking *models.Booking,
 	userID string,
-) (*models.Booking, error) {
+) (*models.Booking, string, string, error) {
+	user, err := s.userRepo.FindUserByID(ctx, userID)
+	if err != nil {
+		return nil, "", "", err
+	}
+	if user == nil {
+		return nil, "", "", domainerror.ErrUserDoesNotExist
+	}
 
 	vehicle, err := s.vehicleRepo.GetVehicleByID(ctx, booking.VehicleID)
 	if err != nil {
-		return nil, err
+		return nil, "", "", err
 	}
 	if vehicle.BusinessID == nil {
-		return nil, domainerror.ErrBusinessDetailDoesNotExist
+		return nil, "", "", domainerror.ErrBusinessDetailDoesNotExist
 	}
 	if booking.BookedVehicleQuantity <= 0 {
-		return nil, domainerror.ErrInvalidInput
+		return nil, "", "", domainerror.ErrInvalidInput
 	}
 	if vehicle.AvailableNumber < booking.BookedVehicleQuantity {
-		return nil, domainerror.ErrRequestedVehicleNumberUnavailable
+		return nil, "", "", domainerror.ErrRequestedVehicleNumberUnavailable
 	}
+
 	booking.UserID = userID
 	booking.BusinessID = *vehicle.BusinessID
+	booking.PricingType = vehicle.PricingType
+	booking.PricePerUnit = float64(vehicle.Amount)
+	booking.TotalCost = float64(vehicle.Amount) * float64(booking.RentalDuration) * float64(booking.BookedVehicleQuantity)
+	booking.BookingStatus = "PENDING"
+	booking.PaymentStatus = "UNPAID"
+
+	var createdBooking *models.Booking
 
 	err = s.repo.Transaction(ctx, func(bookingRepo *repository.BookingRepository) error {
-
-		// Use same DB transaction for vehicle update
 		vehicleRepo := s.vehicleRepo.WithTx(bookingRepo.GetDB())
 
 		vehicle.AvailableNumber = vehicle.AvailableNumber - booking.BookedVehicleQuantity
+		if _, err := vehicleRepo.UpdateVehicle(ctx, vehicle); err != nil {
+			return err
+		}
 
-		_, err := vehicleRepo.UpdateVehicle(
-			ctx,
-			vehicle,
-		)
-
+		resBooking, err := bookingRepo.CreateBooking(ctx, booking)
 		if err != nil {
 			return err
 		}
-		createdBooking, err := bookingRepo.CreateBooking(
-			ctx,
-			booking,
-		)
-		if err != nil {
-			return err
-		}
-		booking = createdBooking
+		createdBooking = resBooking
 		return nil
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, "", "", err
 	}
 
-	return booking, nil
+	// Calculate Amount in Paisa (1 NPR = 100 Paisa)
+	amountPaisa := int64(createdBooking.TotalCost * 100)
+
+	khaltiReq := khalti.InitiateRequest{
+		WebsiteURL:      "https://sarathi.com",
+		ReturnURL:       "https://sarathi.com/payment/verify",
+		Amount:          amountPaisa,
+		PurchaseOrderID: createdBooking.ID,
+		PurchaseOrderNm: "Sarathi Vehicle Rental",
+		CustomerInfo: khalti.CustomerInfo{
+			Name:  user.FullName,
+			Email: user.Email,
+		},
+	}
+
+	initiateResp, err := s.khaltiClient.InitiatePayment(ctx, khaltiReq)
+	if err != nil {
+		s.logger.Error("Khalti Initiate Payment failed: ", err)
+		return nil, "", "", err
+	}
+
+	payment := &models.Payment{
+		BookingID:      createdBooking.ID,
+		UserID:         userID,
+		PIDX:           initiateResp.PIDX,
+		AmountPaisa:    amountPaisa,
+		PaymentGateway: "KHALTI",
+		PaymentStatus:  "INITIATED",
+		PaymentURL:     initiateResp.PaymentURL,
+	}
+
+	if _, err := s.paymentRepo.CreatePayment(ctx, payment); err != nil {
+		return nil, "", "", err
+	}
+
+	return createdBooking, initiateResp.PIDX, initiateResp.PaymentURL, nil
+}
+
+func (s *Service) VerifyPayment(
+	ctx context.Context,
+	pidx string,
+	userID string,
+) (*models.Booking, string, error) {
+
+	payment, err := s.paymentRepo.GetPaymentByPIDX(ctx, pidx)
+	if err != nil {
+		return nil, "", err
+	}
+
+	if payment.UserID != userID {
+		return nil, "", domainerror.ErrForbidden
+	}
+
+	// Idempotency check: Return immediately if already processed
+	if payment.PaymentStatus == "COMPLETED" {
+		booking, err := s.repo.GetBookingByID(ctx, payment.BookingID)
+		return booking, payment.PaymentStatus, err
+	}
+
+	lookupResp, err := s.khaltiClient.LookupPayment(ctx, pidx)
+	if err != nil {
+		return nil, "", err
+	}
+
+	booking, err := s.repo.GetBookingByID(ctx, payment.BookingID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	err = s.repo.Transaction(ctx, func(bookingRepo *repository.BookingRepository) error {
+		paymentRepo := s.paymentRepo.WithTx(bookingRepo.GetDB())
+		vehicleRepo := s.vehicleRepo.WithTx(bookingRepo.GetDB())
+
+		if lookupResp.Status == "Completed" {
+			if err := paymentRepo.UpdatePaymentStatus(ctx, pidx, "COMPLETED", lookupResp.TransactionID); err != nil {
+				return err
+			}
+			booking.BookingStatus = framework.BookingStatusBooked
+			booking.PaymentStatus = "PAID"
+
+			if err := bookingRepo.UpdateBookingStatus(ctx, booking.ID, framework.BookingStatusBooked); err != nil {
+				return err
+			}
+
+			return bookingRepo.GetDB().WithContext(ctx).Model(&models.Booking{}).
+				Where("id = ?", booking.ID).
+				Update("payment_status", "PAID").Error
+		} else {
+			// Status: User canceled, Expired, or Failed
+			if err := paymentRepo.UpdatePaymentStatus(ctx, pidx, "FAILED", lookupResp.TransactionID); err != nil {
+				return err
+			}
+
+			// Restore reserved vehicle quantity
+			vehicle, err := vehicleRepo.GetVehicleByID(ctx, booking.VehicleID)
+			if err == nil {
+				vehicle.AvailableNumber += booking.BookedVehicleQuantity
+				_, _ = vehicleRepo.UpdateVehicle(ctx, vehicle)
+			}
+
+			booking.BookingStatus = framework.BookingStatusCancelled
+			booking.PaymentStatus = "FAILED"
+
+			if err := bookingRepo.UpdateBookingStatus(ctx, booking.ID, framework.BookingStatusCancelled); err != nil {
+				return err
+			}
+
+			return bookingRepo.GetDB().WithContext(ctx).Model(&models.Booking{}).
+				Where("id = ?", booking.ID).
+				Update("payment_status", "FAILED").Error
+		}
+	})
+
+	if err != nil {
+		return nil, "", err
+	}
+
+	return booking, lookupResp.Status, nil
 }
 
 func (s *Service) GetBookingByID(
