@@ -167,10 +167,27 @@ export interface BookingCreateDTO {
   pick_up_date: string;
   return_date: string;
   rental_duration: number;
-  price_per_unit: number;
-  pricing_type: string;
-  total_cost: number;
+  price_per_unit?: number;
+  pricing_type?: string;
+  total_cost?: number;
   remarks: string;
+}
+
+export interface BookingCreateResponseDTO {
+  booking: Booking;
+  pidx: string;
+  payment_url: string;
+}
+
+export interface PaymentVerifyDTO {
+  pidx: string;
+}
+
+export interface PaymentVerifyResponseDTO {
+  message: string;
+  payment_status: string;
+  booking_status: string;
+  booking: Booking;
 }
 
 export interface PaginatedBookings {
