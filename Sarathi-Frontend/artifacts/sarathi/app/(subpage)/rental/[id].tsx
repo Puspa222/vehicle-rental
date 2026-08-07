@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { api } from '@/lib/api';
 import VehicleCard from '@/components/VehicleCard';
+import ReviewSection from '@/components/ReviewSection';
 
 const PAGE_SIZE = 10;
 
@@ -315,6 +316,16 @@ export default function RentalDetailScreen() {
                 </>
               )}
             </View>
+
+            <View
+              style={[
+                styles.divider,
+                { backgroundColor: colors.border },
+              ]}
+            />
+
+            {/* Ratings & Reviews */}
+            {id ? <ReviewSection businessId={id} /> : null}
           </View>
         )}
       </ScrollView>
