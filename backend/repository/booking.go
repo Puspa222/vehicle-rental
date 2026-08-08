@@ -89,6 +89,7 @@ func (r *BookingRepository) GetBookingByID(
 		Preload("Vehicle").
 		Preload("Business").
 		Preload("Business.Owner").
+		Preload("Business.Owner.User").
 		Where("id = ?", id).
 		First(&booking).
 		Error

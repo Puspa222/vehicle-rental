@@ -75,6 +75,7 @@ func (r *BusinessDetailRepository) FindBusinessDetailByOwnerID(
 	if err := r.db.
 		WithContext(ctx).
 		Preload("Address").
+		Preload("Owner.User").
 		Where("owner_id = ?", ownerID).
 		First(&detail).Error; err != nil {
 		r.logger.Error("[business_detail] error: FindBusinessDetailByOwnerID::", err)
@@ -108,6 +109,7 @@ func (r *BusinessDetailRepository) FindBusinessDetailByID(
 	if err := r.db.
 		WithContext(ctx).
 		Preload("Address").
+		Preload("Owner.User").
 		Where("id = ?", id).
 		First(&detail).Error; err != nil {
 		r.logger.Error("[business_detail] error: FindBusinessDetailByID::", err)

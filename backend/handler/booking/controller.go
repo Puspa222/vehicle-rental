@@ -2,6 +2,7 @@ package booking
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
 	domainerror "github.com/Puspa222/vehicle-rental/backend/packages/common/domain_error"
@@ -9,20 +10,28 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	bookingservice "github.com/Puspa222/vehicle-rental/backend/service/booking"
+	"github.com/Puspa222/vehicle-rental/backend/service/notification"
+	"github.com/Puspa222/vehicle-rental/backend/service/user"
 )
 
 type Controller struct {
-	logger  framework.Logger
-	service *bookingservice.Service
+	logger              framework.Logger
+	service             *bookingservice.Service
+	notificationService *notification.Service
+	userService         *user.Service
 }
 
 func NewController(
 	logger framework.Logger,
 	service *bookingservice.Service,
+	notificationService *notification.Service,
+	userService *user.Service,
 ) *Controller {
 	return &Controller{
-		logger:  logger,
-		service: service,
+		logger,
+		service,
+		notificationService,
+		userService,
 	}
 }
 
@@ -72,6 +81,35 @@ func (c *Controller) HandleVerifyPayment(
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+	go func() {
+		if err := c.notificationService.
+			SendBookingConfirmedToOwner(
+				ctx,
+				booking.Business.Owner.User.Email,
+				booking.User.FullName,
+				booking.Vehicle.Company,
+				strconv.Itoa(booking.BookedVehicleQuantity),
+				booking.PickUpDate,
+				booking.ReturnDate,
+				float64((booking.BookedVehicleQuantity)*(booking.Vehicle.Amount)),
+			); err != nil {
+			c.logger.Errorf("error: SendBookingConfirmation err::%s", err.Error())
+		}
+	}()
+
+	go func() {
+		if err := c.notificationService.SendBookingConfirmedToUser(
+			ctx,
+			booking.User.Email,
+			booking.Business.BusinessName,
+			booking.Vehicle.Company,
+			strconv.Itoa(booking.BookedVehicleQuantity),
+			booking.PickUpDate,
+			booking.ReturnDate,
+		); err != nil {
+			c.logger.Errorf("error: SendBookingConfirmation err::%s", err.Error())
+		}
+	}()
 
 	return &common.Response[PaymentVerifyResponseDTO]{
 		Body: PaymentVerifyResponseDTO{
@@ -313,6 +351,17 @@ func (c *Controller) HandleUpdateBookingStatus(
 	)
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if input.Body.BookingStatus == framework.BookingStatusCompleted {
+		go func() {
+			if err := c.notificationService.SendRideCompletedNotice(
+				ctx,
+				booking.User.Email,
+				booking.ID,
+			); err != nil {
+				c.logger.Errorf("error: SendRideCompletedNotice err::%s", err.Error())
+			}
+		}()
 	}
 
 	return &common.Response[BusinessBookingDTO]{
