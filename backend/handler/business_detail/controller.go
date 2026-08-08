@@ -9,23 +9,30 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_detail"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_owner_detail"
+	"github.com/Puspa222/vehicle-rental/backend/service/notification"
 )
 
 type Controller struct {
 	logger               framework.Logger
 	service              *business_detail.Service
 	businessOwnerService *business_owner_detail.Service
+	notificationService  *notification.Service
+	env                  *framework.Env
 }
 
 func NewController(
 	logger framework.Logger,
 	service *business_detail.Service,
 	businessOwnerService *business_owner_detail.Service,
+	notificationService *notification.Service,
+	env *framework.Env,
 ) *Controller {
 	return &Controller{
-		logger:               logger,
-		service:              service,
-		businessOwnerService: businessOwnerService,
+		logger,
+		service,
+		businessOwnerService,
+		notificationService,
+		env,
 	}
 }
 
@@ -114,13 +121,31 @@ func (c *Controller) HandleUpdateBusinessDetail(
 	if ownerDetail == nil {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrBusinessOwnerDetailDoesNotExist)
 	}
+	var previousKYCStatus string
 
 	existingDetail, err := c.service.FindBusinessDetailByOwnerID(ctx, ownerDetail.ID)
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
-	if existingDetail.KYCStatus == framework.KYCStatusApproved {
+	previousKYCStatus = existingDetail.KYCStatus
+
+	switch existingDetail.KYCStatus {
+	case framework.KYCStatusApproved:
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrKYCAlreadyApproved)
+	case framework.KYCStatusPending:
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrKYCInPending)
+	case framework.KYCStatusRejected:
+		existingDetail.KYCStatus = framework.KYCStatusPending
+		go func() {
+			if err := c.notificationService.SendRegistrationResubmittedToAdmin(
+				ctx,
+				c.env.OTP_Gmail,
+				existingDetail.BusinessName,
+				ownerDetail.FirstName,
+			); err != nil {
+				c.logger.Errorf("error: SendRegistrationResubmittedToAdmin err::", err.Error())
+			}
+		}()
 	}
 
 	existingDetail.BusinessName = input.Body.BusinessName
@@ -142,7 +167,7 @@ func (c *Controller) HandleUpdateBusinessDetail(
 		existingDetail.Address = input.Body.Address.ToModel()
 	}
 
-	updatedDetail, err := c.service.UpdateBusinessDetail(ctx, existingDetail)
+	updatedDetail, err := c.service.UpdateBusinessDetail(ctx, existingDetail, previousKYCStatus)
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}

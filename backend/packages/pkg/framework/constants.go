@@ -27,9 +27,10 @@ const (
 )
 
 const (
-	KYCStatusPending  = "PENDING"
-	KYCStatusApproved = "APPROVED"
-	KYCStatusRejected = "REJECTED"
+	KYCStatusPending     = "PENDING"
+	KYCStatusApproved    = "APPROVED"
+	KYCStatusRejected    = "REJECTED"
+	KYCStatusReSubmitted = "RESUBMITTED"
 )
 
 const (
