@@ -3,12 +3,9 @@ package user
 import (
 	"context"
 	"crypto/rand"
-	"crypto/tls"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"net/http"
-	"net/smtp"
 	"time"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
@@ -17,6 +14,7 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_detail"
+	"github.com/Puspa222/vehicle-rental/backend/service/notification"
 	"github.com/Puspa222/vehicle-rental/backend/service/user"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -26,6 +24,7 @@ type Controller struct {
 	service               *user.Service
 	env                   *framework.Env
 	businessDetailService *business_detail.Service
+	notificationService   *notification.Service
 }
 
 func NewController(
@@ -33,12 +32,14 @@ func NewController(
 	service *user.Service,
 	env *framework.Env,
 	businessDetailService *business_detail.Service,
+	notificationService *notification.Service,
 ) *Controller {
 	return &Controller{
 		logger,
 		service,
 		env,
 		businessDetailService,
+		notificationService,
 	}
 }
 
@@ -50,97 +51,6 @@ func HashPassword(password string) (string, error) {
 func CheckPasswordHash(password, hash string) bool {
 	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
 	return err == nil
-}
-
-func (c *Controller) sendEmail(email, otp string) error {
-	host := "smtp.gmail.com"
-	port := "465" // 💡 Implicit TLS Port
-	address := host + ":" + port
-
-	auth := smtp.PlainAuth(
-		"",
-		c.env.OTP_Gmail,
-		c.env.GoogleMailPassword,
-		host,
-	)
-
-	message := []byte(fmt.Sprintf(
-		"From: Sarathi <%s>\r\n"+
-			"To: %s\r\n"+
-			"Subject: Sarathi Verification Code\r\n"+
-			"MIME-Version: 1.0\r\n"+
-			"Content-Type: text/plain; charset=\"UTF-8\"\r\n"+
-			"\r\n"+
-			"Hello,\r\n\r\n"+
-			"You requested a verification code for Sarathi.\r\n\r\n"+
-			"Your One-Time Password (OTP) is: %s\r\n\r\n"+
-			"This code will expire in 4 minutes.\r\n\r\n"+
-			"If you did not request this, please ignore this email.\r\n\r\n"+
-			"Regards,\r\n"+
-			"Sarathi Team\r\n",
-		c.env.OTP_Gmail,
-		email,
-		otp,
-	))
-
-	tlsConfig := &tls.Config{
-		InsecureSkipVerify: false,
-		ServerName:         host,
-	}
-
-	conn, err := tls.Dial("tcp", address, tlsConfig)
-	if err != nil {
-		c.logger.Error("[user] TLS Dial error: ", err)
-		return domainerror.ErrInternal
-	}
-	defer conn.Close()
-
-	// Wrap connection in an SMTP client
-	client, err := smtp.NewClient(conn, host)
-	if err != nil {
-		c.logger.Error("[user] SMTP Client error: ", err)
-		return domainerror.ErrInternal
-	}
-	defer client.Quit()
-
-	// Authenticate safely over TLS
-	if err = client.Auth(auth); err != nil {
-		c.logger.Error("[user] SMTP Auth error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	// Set envelope sender
-	if err = client.Mail(c.env.OTP_Gmail); err != nil {
-		c.logger.Error("[user] SMTP Mail From error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	// Set recipient
-	if err = client.Rcpt(email); err != nil {
-		c.logger.Error("[user] SMTP Recipient error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	// Write stream data
-	w, err := client.Data()
-	if err != nil {
-		c.logger.Error("[user] SMTP Data command error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	_, err = w.Write(message)
-	if err != nil {
-		c.logger.Error("[user] SMTP Write error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	err = w.Close()
-	if err != nil {
-		c.logger.Error("[user] SMTP Close error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	return nil
 }
 
 func (c *Controller) GenerateOtp() (string, error) {
@@ -161,44 +71,48 @@ func (c *Controller) HandleSignupInit(
 		c.logger.Infoln("error")
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+
 	signupPendingModel := input.Body.ToModel()
 	otp, err := c.GenerateOtp()
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+
 	hashedOTP, err := HashPassword(otp)
 	if err != nil {
 		c.logger.Error("[user] error: HashOTP ::", err)
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
 	}
+
 	signupPendingModel.OTPHash = hashedOTP
-	signupPendingModel.ExpiresAt = time.Now().Add(2 * time.Minute)
+	signupPendingModel.ExpiresAt = time.Now().Add(4 * time.Minute)
 
 	existingSignupPending, err := c.service.FindSignupPendingRequest(ctx, input.Body.Email)
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+
 	if existingSignupPending == nil {
 		err = c.service.CreateSignupPending(ctx, signupPendingModel)
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
-		go c.sendEmail(signupPendingModel.Email, otp)
-		return &common.Response[SignupInitResponse]{
-			Body: SignupInitResponse{
-				Message: "OTP Sent Successfully",
-			},
-		}, nil
 	} else {
 		existingSignupPending.OTPHash = hashedOTP
-		expiresAt := time.Now().Add(4 * time.Minute)
-		existingSignupPending.ExpiresAt = expiresAt
+		existingSignupPending.ExpiresAt = time.Now().Add(4 * time.Minute)
 		err = c.service.UpdateSignupPending(ctx, existingSignupPending)
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
-		go c.sendEmail(signupPendingModel.Email, otp)
 	}
+
+	emailTo := signupPendingModel.Email
+	go func(targetEmail, rawOTP string) {
+		if err := c.notificationService.SendOTP(context.Background(), targetEmail, rawOTP); err != nil {
+			c.logger.Error("[user] error: SendOTP ::", err)
+		}
+	}(emailTo, otp)
+
 	return &common.Response[SignupInitResponse]{
 		Body: SignupInitResponse{
 			Message: "OTP Sent Successfully",
