@@ -383,6 +383,9 @@ func (s *Service) UpdateBookingStatus(
 	if err != nil {
 		return nil, err
 	}
+	if booking.BookingStatus == framework.BookingStatusCompleted && status == framework.BookingStatusCompleted {
+		return nil, domainerror.ErrBookingAlreadyCompleted
+	}
 
 	// if err := validateBookingStatusTransition(
 	// 	booking.BookingStatus,
