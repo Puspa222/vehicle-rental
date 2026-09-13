@@ -1,6 +1,6 @@
 module github.com/Puspa222/vehicle-rental/backend
 
-go 1.25.0
+go 1.26.0
 
 require (
 	github.com/cloudinary/cloudinary-go/v2 v2.16.0
@@ -62,6 +62,7 @@ require (
 	golang.org/x/sync v0.20.0 // indirect
 	golang.org/x/sys v0.44.0 // indirect
 	golang.org/x/text v0.37.0 // indirect
+	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
 	gorm.io/driver/mysql v1.5.6 // indirect
 )
