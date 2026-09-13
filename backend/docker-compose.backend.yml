@@ -3,7 +3,7 @@ services:
   # PostgreSQL Database
   # =========================
   postgres:
-    image: postgres:15
+    image: postgres:16
     container_name: postgres_db
     restart: always
 
@@ -94,6 +94,9 @@ services:
 
     env_file:
       - .env
+
+    # OVERRIDE CONTAINER COMMAND TO RUN AIR
+    command: air -c .air.toml
 
     networks:
       - rental_network
