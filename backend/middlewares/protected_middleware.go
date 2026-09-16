@@ -26,6 +26,6 @@ func (c *CommonMiddleware) GetProtectedMiddleware() huma.Middlewares {
 	return huma.Middlewares{
 		c.authenticationMiddleware.HandleAuthentication(),
 		c.rateLimitingMiddleware.HandleRateLimiting(),
-		// c.authorizationMiddleware.HandleAuthorization(),
+		c.authorizationMiddleware.HandleAuthorization(),
 	}
 }
