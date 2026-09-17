@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	"github.com/Puspa222/vehicle-rental/backend/repository"
 )
 
@@ -34,7 +35,7 @@ func permissionKey(
 	action string,
 ) string {
 
-	return fmt.Sprintf("%s:%s:%s", role, resource, action)
+	return fmt.Sprintf("%s:%s:%s", utils.Lower(role), resource, action)
 }
 
 func (s *Service) LoadPermissions(
@@ -84,12 +85,12 @@ func (s *Service) HasPermission(
 	action string,
 ) bool {
 
-	s.logger.Info("permissions = ", len(s.permissions))
 	key := permissionKey(
 		role,
 		resource,
 		action,
 	)
+	s.logger.Info("key", key)
 
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
