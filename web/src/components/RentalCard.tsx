@@ -1,0 +1,58 @@
+import React from 'react';
+import { BusinessDetail } from '@/lib/types';
+import { MapPin, Store } from 'lucide-react';
+import { Badge } from './ui/Badge';
+
+interface RentalCardProps {
+  business: BusinessDetail;
+  onClick?: () => void;
+}
+
+export function RentalCard({ business, onClick }: RentalCardProps) {
+  const address = business.address;
+  const locationString = [address?.tole, address?.local_body, address?.district]
+    .filter(Boolean)
+    .join(', ');
+
+  return (
+    <div
+      onClick={onClick}
+      className={`group relative overflow-hidden rounded-2xl bg-white border border-slate-100 shadow-card transition-all duration-200 hover:shadow-glass hover:-translate-y-0.5 hover:border-slate-200 ${
+        onClick ? 'cursor-pointer' : ''
+      }`}
+    >
+      <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 relative">
+        {business.business_photo ? (
+          <img
+            src={business.business_photo}
+            alt={business.business_name}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-slate-400">
+            <Store className="w-12 h-12" />
+          </div>
+        )}
+        
+        {business.kyc_status === 'APPROVED' && (
+          <div className="absolute top-3 left-3">
+            <Badge variant="success" className="shadow-lg backdrop-blur-md bg-opacity-90">
+              Verified Partner
+            </Badge>
+          </div>
+        )}
+      </div>
+
+      <div className="p-5">
+        <h3 className="text-lg font-bold text-slate-900 truncate group-hover:text-primary-400 transition-colors mb-1">
+          {business.business_name}
+        </h3>
+        
+        <div className="flex items-center gap-1.5 text-sm text-slate-600 mt-2">
+          <MapPin className="w-4 h-4 shrink-0 text-slate-400" />
+          <span className="truncate">{locationString || 'Location not specified'}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
