@@ -1,0 +1,108 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuth } from './hooks/useAuth';
+
+// Layouts
+import { AuthLayout } from './components/layout/AuthLayout';
+import { CustomerLayout } from './components/layout/CustomerLayout';
+import { PartnerLayout } from './components/layout/PartnerLayout';
+
+// Auth Pages
+import { WelcomePage } from './pages/auth/WelcomePage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { SignupPage } from './pages/auth/SignupPage';
+import { OtpPage } from './pages/auth/OtpPage';
+import { CreateAccountPage } from './pages/auth/CreateAccountPage';
+
+// Customer Pages
+import { HomePage } from './pages/customer/HomePage';
+import { CustomerVehiclesPage } from './pages/customer/CustomerVehiclesPage';
+import { CustomerBookingsPage } from './pages/customer/BookingsPage';
+import { ProfilePage } from './pages/customer/ProfilePage';
+import { BusinessDetailPage } from './pages/customer/BusinessDetailPage';
+import { VehicleDetailPage } from './pages/customer/VehicleDetailPage';
+
+// Partner Pages
+import { DashboardPage } from './pages/partner/DashboardPage';
+import { VehiclesPage } from './pages/partner/VehiclesPage';
+import { VehicleAddPage } from './pages/partner/VehicleAddPage';
+import { PartnerBookingsPage } from './pages/partner/BookingsPage';
+import { ReviewsPage } from './pages/partner/ReviewsPage';
+import { BusinessProfilePage } from './pages/partner/BusinessProfilePage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function ProtectedRoute({ children, allowedRole }: { children: React.ReactNode; allowedRole: string }) {
+  const { user } = useAuth();
+  
+  if (!user) {
+    return <Navigate to="/welcome" replace />;
+  }
+  
+  if (user.role !== allowedRole) {
+    return <Navigate to={user.role === 'BUSINESS_OWNER' ? '/partner' : '/customer'} replace />;
+  }
+
+  return <>{children}</>;
+}
+
+export default function App() {
+  const { user } = useAuth();
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          {/* Root Redirect */}
+          <Route 
+            path="/" 
+            element={<Navigate to={user ? (user.role === 'BUSINESS_OWNER' ? '/partner' : '/customer') : '/welcome'} replace />} 
+          />
+
+          {/* Auth Routes */}
+          <Route element={<AuthLayout />}>
+            <Route path="/welcome" element={<WelcomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/otp" element={<OtpPage />} />
+            <Route path="/create-account" element={<CreateAccountPage />} />
+          </Route>
+
+          {/* Customer Routes */}
+          <Route 
+            path="/customer" 
+            element={<ProtectedRoute allowedRole="CUSTOMER"><CustomerLayout /></ProtectedRoute>}
+          >
+            <Route index element={<HomePage />} />
+            <Route path="vehicles" element={<CustomerVehiclesPage />} />
+            <Route path="bookings" element={<CustomerBookingsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="business/:id" element={<BusinessDetailPage />} />
+            <Route path="vehicle/:id" element={<VehicleDetailPage />} />
+          </Route>
+
+          {/* Partner Routes */}
+          <Route 
+            path="/partner" 
+            element={<ProtectedRoute allowedRole="BUSINESS_OWNER"><PartnerLayout /></ProtectedRoute>}
+          >
+            <Route index element={<DashboardPage />} />
+            <Route path="vehicles" element={<VehiclesPage />} />
+            <Route path="vehicle-add" element={<VehicleAddPage />} />
+            <Route path="bookings" element={<PartnerBookingsPage />} />
+            <Route path="reviews" element={<ReviewsPage />} />
+            <Route path="profile" element={<BusinessProfilePage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}
