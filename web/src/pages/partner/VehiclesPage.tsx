@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { VehicleCard } from '@/components/VehicleCard';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
-import { PlusCircle, Car } from 'lucide-react';
+import { PlusCircle, Car, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Pagination } from '@/components/ui/Pagination';
@@ -69,11 +69,13 @@ export function VehiclesPage() {
             {data.items.map((vehicle) => (
               <div key={vehicle.id} className="relative">
                 <VehicleCard vehicle={vehicle} />
-                <div className="absolute top-3 right-3 flex gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => navigate(`/partner/vehicle-edit/${vehicle.id}`)}>
-                    Edit
-                  </Button>
-                </div>
+                <button
+                  onClick={() => navigate(`/partner/vehicle-edit/${vehicle.id}`)}
+                  className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 backdrop-blur-sm text-slate-800 text-xs font-semibold shadow-md border border-white/60 hover:bg-white hover:shadow-lg transition-all duration-200 cursor-pointer"
+                >
+                  <Pencil className="w-3 h-3" />
+                  Edit
+                </button>
               </div>
             ))}
           </div>
