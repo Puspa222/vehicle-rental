@@ -27,6 +27,7 @@ import { VehicleDetailPage } from './pages/customer/VehicleDetailPage';
 import { DashboardPage } from './pages/partner/DashboardPage';
 import { VehiclesPage } from './pages/partner/VehiclesPage';
 import { VehicleAddPage } from './pages/partner/VehicleAddPage';
+import { VehicleEditPage } from './pages/partner/VehicleEditPage';
 import { PartnerBookingsPage } from './pages/partner/BookingsPage';
 import { ReviewsPage } from './pages/partner/ReviewsPage';
 import { BusinessProfilePage } from './pages/partner/BusinessProfilePage';
@@ -97,6 +98,7 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="vehicles" element={<VehiclesPage />} />
             <Route path="vehicle-add" element={<VehicleAddPage />} />
+            <Route path="vehicle-edit/:id" element={<VehicleEditPage />} />
             <Route path="bookings" element={<PartnerBookingsPage />} />
             <Route path="reviews" element={<ReviewsPage />} />
             <Route path="profile" element={<BusinessProfilePage />} />
