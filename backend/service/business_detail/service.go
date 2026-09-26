@@ -119,6 +119,10 @@ func (s *Service) FilterBusinessDetail(
 		Page:  page,
 		Limit: limit,
 	}
+	role := common.GetUserRoleFromContext(ctx)
+	if role == framework.RoleCustomer {
+		filter.KYCStatus = framework.KYCStatusApproved
+	}
 
 	return s.repo.FilterBusinessDetail(ctx, pagination, filter)
 }

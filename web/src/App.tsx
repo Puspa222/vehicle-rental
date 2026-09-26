@@ -31,6 +31,7 @@ import { VehicleEditPage } from './pages/partner/VehicleEditPage';
 import { PartnerBookingsPage } from './pages/partner/BookingsPage';
 import { ReviewsPage } from './pages/partner/ReviewsPage';
 import { BusinessProfilePage } from './pages/partner/BusinessProfilePage';
+import { KycVerificationPage } from './pages/partner/KycVerificationPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -102,6 +103,7 @@ export default function App() {
             <Route path="bookings" element={<PartnerBookingsPage />} />
             <Route path="reviews" element={<ReviewsPage />} />
             <Route path="profile" element={<BusinessProfilePage />} />
+            <Route path="kyc" element={<KycVerificationPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

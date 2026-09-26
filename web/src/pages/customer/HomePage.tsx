@@ -58,6 +58,8 @@ export function HomePage() {
       const params: Record<string, string> = {
         page: page.toString(),
         limit: itemsPerPage.toString(),
+        kyc_status: 'APPROVED',
+        details_completed: 'TRUE',
       };
       if (province) params.province = province;
       if (district) params.district = district;
