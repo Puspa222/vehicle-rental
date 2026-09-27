@@ -2,6 +2,8 @@ import React, { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useUIStore } from '@/stores/uiStore';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { 
   Car, 
   LayoutDashboard, 
@@ -35,10 +37,16 @@ export function PartnerLayout() {
     setSidebarOpen(false);
   }, [location.pathname, setSidebarOpen]);
 
+  const { data: business } = useQuery({
+    queryKey: ['business-me'],
+    queryFn: () => api.whoAmI.getMe(),
+  });
+  const isApproved = business?.business_details?.kyc_status === 'APPROVED';
+
   const navItems = [
     { to: '/partner', icon: LayoutDashboard, label: 'Dashboard', end: true },
     { to: '/partner/vehicles', icon: CarFront, label: 'Vehicles' },
-    { to: '/partner/vehicle-add', icon: PlusCircle, label: 'Add Vehicle' },
+    ...(isApproved ? [{ to: '/partner/vehicle-add', icon: PlusCircle, label: 'Add Vehicle' }] : []),
     { to: '/partner/bookings', icon: Clock, label: 'Bookings' },
     { to: '/partner/reviews', icon: Star, label: 'Reviews' },
     { to: '/partner/profile', icon: Settings, label: 'Settings' },

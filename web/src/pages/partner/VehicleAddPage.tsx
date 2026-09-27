@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Car, DollarSign, Image, Info, Sparkles } from 'lucide-react';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Car, DollarSign, Image, Info, Sparkles, Lock } from 'lucide-react';
 import { api } from '@/lib/api';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { VEHICLE_TYPES, FUEL_TYPES, PRICING_TYPES } from '@/lib/types';
@@ -15,6 +15,13 @@ export function VehicleAddPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const addToast = useUIStore((s) => s.addToast);
+
+  const { data: business, isLoading: loadingBusiness } = useQuery({
+    queryKey: ['business-me'],
+    queryFn: () => api.whoAmI.getMe(),
+  });
+
+  const isApproved = business?.business_details?.kyc_status === 'APPROVED';
 
   // ── Form state ──────────────────────────────────────────────────────────
   const [type, setType] = useState('');
@@ -121,6 +128,38 @@ export function VehicleAddPage() {
     { label: 'Select pricing type', value: '' },
     ...PRICING_TYPES.map((v) => ({ label: v, value: v })),
   ];
+
+  if (loadingBusiness) {
+    return (
+      <div className="p-6 max-w-3xl mx-auto animate-fade-in flex justify-center mt-12">
+        <div className="w-8 h-8 border-4 border-primary-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!isApproved) {
+    return (
+      <div className="p-6 max-w-3xl mx-auto animate-fade-in">
+        <button
+          onClick={() => navigate('/partner/vehicles')}
+          className="inline-flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors mb-8 group"
+        >
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+          <span className="text-sm font-medium">Back to Vehicles</span>
+        </button>
+
+        <div className="bg-white rounded-2xl border border-slate-100 p-12 text-center shadow-card">
+          <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+            <Lock className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Account Not Verified</h2>
+          <p className="text-slate-500 max-w-md mx-auto">
+            You must complete your KYC verification and be approved by an administrator before you can add vehicles to your fleet.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 max-w-3xl mx-auto animate-fade-in">
