@@ -20,6 +20,7 @@ func NewRouter() *Router {
 		AllowOrigins: []string{
 			"http://localhost:8081",
 			"http://localhost:3000", //web
+			"http://localhost:3001", //web
 			"http://localhost:19006",
 			"http://192.168.1.15:8081", // Replace with your PC IP if needed
 			"http://localhost:5173",    // Admin dashboard
