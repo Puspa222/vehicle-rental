@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
-import type { AdminBooking, PaginatedAdminBookings } from '../types'; // adjust path if needed
+import { useQuery } from '@tanstack/react-query';
+import type { AdminBooking, PaginatedAdminBookings } from '../types';
+import { request, RESOURCE } from '../lib/apiClient';
+import { useAuthStore } from '../stores/authStore';
 
 export interface BookingItem {
   id: string;
@@ -24,28 +26,17 @@ export interface BookingItem {
   updatedAt: string;
 }
 
-export function useAdminBookings(isAuthenticated: boolean = true) {
-  const [bookings, setBookings] = useState<BookingItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+export function useAdminBookings() {
+  const { isAuthenticated } = useAuthStore();
 
-  const fetchBookings = async (page = 1, limit = 1000) => {
-    setLoading(true);
-    try {
-      const token = localStorage.getItem('adminToken');
-      const headers = {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/json, application/problem+json',
-        'Content-Type': 'application/json'
-      };
-
-      const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-
-      const res = await fetch(`${BASE_URL}/admin/bookings?page=${page}&limit=${limit}`, { headers });
-      const data: PaginatedAdminBookings = await res.json();
+  const query = useQuery({
+    queryKey: ['adminBookings'],
+    queryFn: async () => {
+      const data = await request<PaginatedAdminBookings>('GET', '/admin/bookings?page=1&limit=1000', {
+        resourceId: RESOURCE.BOOKING,
+      });
 
       const items = data?.items || [];
-
       const mapped: BookingItem[] = items.map((b: AdminBooking) => ({
         id: b.id,
         businessId: b.business_id,
@@ -69,25 +60,18 @@ export function useAdminBookings(isAuthenticated: boolean = true) {
         updatedAt: new Date(b.updated_at).toLocaleDateString(),
       }));
 
-      setBookings(mapped);
-      setTotal(data?.total || 0);
-    } catch (err) {
-      console.error("Failed to fetch bookings from backend:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchBookings();
-    }
-  }, [isAuthenticated]);
+      return {
+        bookings: mapped,
+        total: data?.total || 0,
+      };
+    },
+    enabled: isAuthenticated,
+  });
 
   return {
-    bookings,
-    total,
-    loading,
-    refetch: fetchBookings,
+    bookings: query.data?.bookings || [],
+    total: query.data?.total || 0,
+    loading: query.isLoading,
+    refetch: query.refetch,
   };
 }

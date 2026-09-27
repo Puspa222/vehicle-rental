@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+import { BASE_URL, RESOURCE } from '../../../lib/apiClient';
 
 // ── Query params ────────────────────────────────────────────────────────────
 export interface BusinessDetailsParams {
@@ -75,6 +75,7 @@ export async function getBusinessDetails(
     method: 'GET',
     headers: {
       Accept: 'application/json',
+      'x-resource-id': RESOURCE.BUSINESS,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
@@ -104,6 +105,7 @@ export async function updateBusinessStatus(
     headers: {
       Accept: 'application/json, application/problem+json',
       'Content-Type': 'application/json',
+      'x-resource-id': RESOURCE.BUSINESS,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ status }),   // ← was { kyc_status: status }

@@ -1,25 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { BusinessOwner, UserItem, DashboardStats } from '../types';
+import { request, RESOURCE } from '../lib/apiClient';
+import { useAuthStore } from '../stores/authStore';
 
-export function useAdminData(isAuthenticated: boolean = true) {
-  const [businesses, setBusinesses] = useState<BusinessOwner[]>([]);
-  const [users, setUsers] = useState<UserItem[]>([]);
-  const [loading, setLoading] = useState(true);
+export function useAdminData() {
+  const { isAuthenticated } = useAuthStore();
 
-  const fetchDynamicData = async () => {
-    try {
-      const token = localStorage.getItem('adminToken');
-      const headers = {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      };
-
-      const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-
+  const query = useQuery({
+    queryKey: ['adminData'],
+    queryFn: async () => {
       const [usersRes, bizOwnersRes, bizDetailsRes] = await Promise.all([
-        fetch(`${BASE_URL}/users`, { headers }).then(res => res.json()),
-        fetch(`${BASE_URL}/business-owners/details`, { headers }).then(res => res.json()),
-        fetch(`${BASE_URL}/business-details?page=1&limit=1000`, { headers }).then(res => res.json())
+        request<any>('GET', '/users', { resourceId: RESOURCE.USER }),
+        request<any>('GET', '/business-owners/details', { resourceId: RESOURCE.OWNER }),
+        request<any>('GET', '/business-details?page=1&limit=1000', { resourceId: RESOURCE.BUSINESS }),
       ]);
 
       const backendUsers = Array.isArray(usersRes) ? usersRes : (usersRes?.body || []);
@@ -72,20 +65,16 @@ export function useAdminData(isAuthenticated: boolean = true) {
         };
       });
 
-      setUsers(mappedUsers);
-      setBusinesses(mappedBusinesses);
-    } catch (err) {
-      console.error("Failed to fetch admin data dynamically from backend:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return {
+        users: mappedUsers,
+        businesses: mappedBusinesses,
+      };
+    },
+    enabled: isAuthenticated,
+  });
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchDynamicData();
-    }
-  }, [isAuthenticated]);
+  const users = query.data?.users || [];
+  const businesses = query.data?.businesses || [];
 
   const stats: DashboardStats = {
     totalUsers: users.length,
@@ -102,7 +91,7 @@ export function useAdminData(isAuthenticated: boolean = true) {
     users,
     stats,
     pendingBusinesses,
-    loading,
-    refetch: fetchDynamicData,
+    loading: query.isLoading,
+    refetch: query.refetch,
   };
 }

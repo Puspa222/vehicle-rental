@@ -1,78 +1,27 @@
-import React, { useState } from 'react';
-import { Sidebar } from './components/Sidebar/Sidebar';
-import { Header } from './components/Header/Header';
-import { DashboardView } from './features/dashboard/components/DashboardView';
-import { BusinessesView } from './features/Businesses/components/BusinessesView';
-import { UsersView } from './features/users/components/UsersView';
-import { ReportsView } from './features/reports/components/ReportsView';
-import { useAdminData } from './hooks/useAdminData';
-import { useAdminBookings } from './hooks/useAdminBookings';
-import type { NavTab } from './types';
-import { LoginView } from './features/auth/components/LoginView';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { AdminLayout } from './components/Layout/AdminLayout';
+import { DashboardPage } from './pages/DashboardPage';
+import { BusinessesPage } from './pages/BusinessesPage';
+import { UsersPage } from './pages/UsersPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { LoginPage } from './pages/LoginPage';
+import { useAuthStore } from './stores/authStore';
 
-const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
-  const [collapsed, setCollapsed] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!!localStorage.getItem('adminToken'));
-
-  const handleLoginSuccess = (token: string) => {
-    localStorage.setItem('adminToken', token);
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('adminToken');
-    localStorage.removeItem('adminUser');
-    setIsAuthenticated(false);
-  };
-
-  const { businesses, users, stats, loading, refetch } = useAdminData(isAuthenticated);
-  const { bookings } = useAdminBookings(isAuthenticated);
-
-  if (!isAuthenticated) {
-    return <LoginView onLoginSuccess={handleLoginSuccess} />;
-  }
+function App() {
+  const { isAuthenticated } = useAuthStore();
 
   return (
-    <div className="app-layout">
-      <Sidebar
-        activeTab={activeTab}
-        collapsed={collapsed}
-        onNavigate={setActiveTab}
-        onToggleCollapse={() => setCollapsed(c => !c)}
-      />
-
-      <div className="main-panel">
-        <Header
-          activeTab={activeTab}
-          pendingCount={stats.pendingApprovals}
-          onLogout={handleLogout}
-        />
-
-        <main className="content-area">
-          {loading ? (
-            <p style={{ padding: '2rem', color: 'var(--text-muted)' }}>Loading…</p>
-          ) : (
-            <>
-              {activeTab === 'dashboard' && (
-                <DashboardView stats={stats} users={users} businesses={businesses} bookings={bookings} />
-              )}
-
-              {activeTab === 'businesses' && (
-                <BusinessesView businesses={businesses} onStatusChange={refetch} />
-              )}
-
-              {activeTab === 'users' && (
-                <UsersView users={users} />
-              )}
-
-              {activeTab === 'reports' && <ReportsView />}
-            </>
-          )}
-        </main>
-      </div>
-    </div>
+    <Routes>
+      <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
+      
+      <Route element={<AdminLayout />}>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/businesses" element={<BusinessesPage />} />
+        <Route path="/users" element={<UsersPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+      </Route>
+    </Routes>
   );
-};
+}
 
 export default App;

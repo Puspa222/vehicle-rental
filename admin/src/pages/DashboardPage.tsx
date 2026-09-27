@@ -8,25 +8,27 @@ import {
   Mail,
   MapPin,
 } from 'lucide-react';
-import type { DashboardStats, BusinessOwner, UserItem } from '../../../types';
-import type { BookingItem } from '../../../hooks/useAdminBookings'; // adjust path if needed
-
-interface DashboardViewProps {
-  stats: DashboardStats;
-  users: UserItem[];
-  businesses: BusinessOwner[];
-  bookings: BookingItem[];
-}
+import { useAdminData } from '../hooks/useAdminData';
+import { useAdminBookings } from '../hooks/useAdminBookings';
 
 type StatKey = 'users' | 'businesses' | 'pending' | 'rentals';
 
-export const DashboardView: React.FC<DashboardViewProps> = ({
-  stats,
-  users = [],
-  businesses = [],
-  bookings = [],
-}) => {
+const ACCENT_STYLES: Record<string, { bg: string; text: string }> = {
+  blue: { bg: 'bg-primary/10', text: 'text-primary' },
+  purple: { bg: 'bg-violet-500/10', text: 'text-violet-600' },
+  orange: { bg: 'bg-warning/10', text: 'text-warning' },
+  emerald: { bg: 'bg-success/10', text: 'text-success' },
+};
+
+export const DashboardPage: React.FC = () => {
+  const { businesses, users, stats, loading } = useAdminData();
+  const { bookings, loading: bookingsLoading } = useAdminBookings();
+
   const [expanded, setExpanded] = useState<StatKey | null>(null);
+
+  if (loading || bookingsLoading) {
+    return <p className="text-txt-muted">Loading dashboard data...</p>;
+  }
 
   const toggle = (key: StatKey) => setExpanded(prev => (prev === key ? null : key));
 
@@ -42,7 +44,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div>
       {/* ── Stat cards ─────────────────────────────────────────────────── */}
-      <div className="stats-grid">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-4 mb-6">
         <StatCard
           label="Total Users"
           value={stats.totalUsers.toLocaleString()}
@@ -79,7 +81,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* ── Expanded breakdown panel ───────────────────────────────────── */}
       {expanded && (
-        <div className="card" style={{ marginTop: '1rem', padding: '1.25rem' }}>
+        <div className="bg-surface-card border border-border rounded-card shadow-card p-5 mt-4">
           {expanded === 'users' && (
             <BreakdownList
               title="Users Breakdown"
@@ -120,23 +122,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       )}
 
       {/* ── Content area ──────────────────────────────────────────────── */}
-      <div className="dashboard-grid" style={{ marginTop: '1.5rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
         {/* Pending approvals card */}
-        <div className="card dashboard-card" style={{ padding: '1.25rem' }}>
-          <h3 style={{ marginBottom: '1rem', fontSize: '0.95rem' }}>Pending Approvals</h3>
+        <div className="bg-surface-card border border-border rounded-card shadow-card p-5 h-full">
+          <h3 className="mb-4 text-[0.95rem] font-bold">Pending Approvals</h3>
           {pendingBusinesses.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Nothing pending right now.</p>
+            <p className="text-txt-muted text-sm">Nothing pending right now.</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div className="flex flex-col gap-3">
               {pendingBusinesses.slice(0, 5).map(b => (
-                <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div key={b.id} className="flex justify-between items-center">
                   <div>
-                    <p style={{ fontWeight: 600, fontSize: '0.85rem' }}>{b.businessName}</p>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <p className="font-semibold text-sm">{b.businessName}</p>
+                    <p className="text-txt-muted text-xs flex items-center gap-1">
                       <Mail size={11} />{b.email}
                     </p>
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{b.dateRegistered}</span>
+                  <span className="text-xs text-txt-muted">{b.dateRegistered}</span>
                 </div>
               ))}
             </div>
@@ -144,21 +146,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Recent bookings card */}
-        <div className="card dashboard-card" style={{ padding: '1.25rem' }}>
-          <h3 style={{ marginBottom: '1rem', fontSize: '0.95rem' }}>Recent Bookings</h3>
+        <div className="bg-surface-card border border-border rounded-card shadow-card p-5 h-full">
+          <h3 className="mb-4 text-[0.95rem] font-bold">Recent Bookings</h3>
           {recentBookings.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No bookings yet.</p>
+            <p className="text-txt-muted text-sm">No bookings yet.</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div className="flex flex-col gap-3">
               {recentBookings.map(bk => (
-                <div key={bk.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div key={bk.id} className="flex justify-between items-center">
                   <div>
-                    <p style={{ fontWeight: 600, fontSize: '0.85rem' }}>{bk.businessName}</p>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <p className="font-semibold text-sm">{bk.businessName}</p>
+                    <p className="text-txt-muted text-xs flex items-center gap-1">
                       <MapPin size={11} />{bk.userName}
                     </p>
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{bk.bookingStatus}</span>
+                  <span className="text-xs text-txt-muted">{bk.bookingStatus}</span>
                 </div>
               ))}
             </div>
@@ -180,29 +182,29 @@ interface StatCardProps {
   onClick: () => void;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ label, value, icon, accent, expanded, onClick }) => (
-  <div
-    className="card stat-card"
-    onClick={onClick}
-    style={{ cursor: 'pointer', border: expanded ? '1px solid var(--border-color-strong, #999)' : undefined }}
-  >
-    <div className="stat-card__info">
-      <span className="stat-card__label">{label}</span>
-      <span className="stat-card__value">{value}</span>
+const StatCard: React.FC<StatCardProps> = ({ label, value, icon, accent, expanded, onClick }) => {
+  const accentStyle = ACCENT_STYLES[accent];
+  return (
+    <div
+      className={`bg-surface-card border rounded-card shadow-card p-6 flex items-center justify-between cursor-pointer transition-shadow duration-[250ms] hover:shadow-md ${expanded ? 'border-gray-400' : 'border-border'}`}
+      onClick={onClick}
+    >
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-semibold uppercase tracking-wide text-txt-muted">{label}</span>
+        <span className="text-3xl font-extrabold text-txt leading-tight">{value}</span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${accentStyle.bg} ${accentStyle.text}`}>
+          {icon}
+        </div>
+        <ChevronDown
+          size={16}
+          className={`text-txt-muted transition-transform duration-150 ${expanded ? 'rotate-180' : ''}`}
+        />
+      </div>
     </div>
-    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-      <div className={`stat-card__icon-wrap stat-card__icon-wrap--${accent}`}>{icon}</div>
-      <ChevronDown
-        size={16}
-        style={{
-          transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-          transition: 'transform 0.15s',
-          color: 'var(--text-muted)',
-        }}
-      />
-    </div>
-  </div>
-);
+  );
+};
 
 interface BreakdownRow {
   id: string;
@@ -213,18 +215,18 @@ interface BreakdownRow {
 
 const BreakdownList: React.FC<{ title: string; rows: BreakdownRow[]; emptyMessage: string }> = ({ title, rows, emptyMessage }) => (
   <div>
-    <h3 style={{ marginBottom: '1rem', fontSize: '0.95rem' }}>{title}</h3>
+    <h3 className="mb-4 text-[0.95rem] font-bold">{title}</h3>
     {rows.length === 0 ? (
-      <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{emptyMessage}</p>
+      <p className="text-txt-muted text-sm">{emptyMessage}</p>
     ) : (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', maxHeight: '320px', overflowY: 'auto' }}>
+      <div className="flex flex-col gap-2.5 max-h-80 overflow-y-auto">
         {rows.map(row => (
-          <div key={row.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
+          <div key={row.id} className="flex justify-between items-center py-2 border-b border-border">
             <div>
-              <p style={{ fontWeight: 600, fontSize: '0.85rem' }}>{row.primary}</p>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{row.secondary}</p>
+              <p className="font-semibold text-sm">{row.primary}</p>
+              <p className="text-txt-muted text-xs">{row.secondary}</p>
             </div>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{row.tag}</span>
+            <span className="text-xs text-txt-muted">{row.tag}</span>
           </div>
         ))}
       </div>
