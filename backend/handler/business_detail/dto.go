@@ -8,15 +8,16 @@ import (
 )
 
 type BusinessAddressDTO struct {
-	ID        string  `json:"id,omitempty"`
-	Province  string  `json:"province" required:"true"`
-	District  string  `json:"district" required:"true"`
-	LocalBody string  `json:"local_body" required:"true"`
-	WardNo    string  `json:"ward_no" required:"true"`
-	Tole      string  `json:"tole" required:"true"`
-	ZipCode   string  `json:"zip_code" required:"true"`
-	Latitude  float64 `json:"latitude" required:"true"`
-	Longitude float64 `json:"longitude" required:"true"`
+	ID          string  `json:"id,omitempty"`
+	Province    string  `json:"province" required:"true"`
+	District    string  `json:"district" required:"true"`
+	LocalBody   string  `json:"local_body" required:"true"`
+	WardNo      string  `json:"ward_no" required:"true"`
+	Tole        string  `json:"tole" required:"true"`
+	ZipCode     string  `json:"zip_code" required:"true"`
+	Latitude    float64 `json:"latitude" required:"true"`
+	Longitude   float64 `json:"longitude" required:"true"`
+	LocationURL string  `json:"location_url" required:"true"`
 }
 
 type BusinessDetailDTO struct {
@@ -47,14 +48,15 @@ type BusinessDetailCreateDTO struct {
 
 func (d *BusinessAddressDTO) ToModel() *models.BusinessAddress {
 	return &models.BusinessAddress{
-		Province:  d.Province,
-		District:  d.District,
-		LocalBody: d.LocalBody,
-		WardNo:    d.WardNo,
-		Tole:      d.Tole,
-		ZipCode:   d.ZipCode,
-		Latitude:  d.Latitude,
-		Longitude: d.Longitude,
+		Province:    d.Province,
+		District:    d.District,
+		LocalBody:   d.LocalBody,
+		WardNo:      d.WardNo,
+		Tole:        d.Tole,
+		ZipCode:     d.ZipCode,
+		Latitude:    d.Latitude,
+		Longitude:   d.Longitude,
+		LocationURL: d.LocationURL,
 	}
 }
 
@@ -89,15 +91,16 @@ func (d *BusinessDetailDTO) FromModel(model *models.BusinessDetail) *BusinessDet
 	}
 	if model.Address != nil {
 		res.Address = &BusinessAddressDTO{
-			ID:        model.Address.ID,
-			Province:  model.Address.Province,
-			District:  model.Address.District,
-			LocalBody: model.Address.LocalBody,
-			WardNo:    model.Address.WardNo,
-			Tole:      model.Address.Tole,
-			ZipCode:   model.Address.ZipCode,
-			Latitude:  model.Address.Latitude,
-			Longitude: model.Address.Longitude,
+			ID:          model.Address.ID,
+			Province:    model.Address.Province,
+			District:    model.Address.District,
+			LocalBody:   model.Address.LocalBody,
+			WardNo:      model.Address.WardNo,
+			Tole:        model.Address.Tole,
+			ZipCode:     model.Address.ZipCode,
+			Latitude:    model.Address.Latitude,
+			Longitude:   model.Address.Longitude,
+			LocationURL: model.Address.LocationURL,
 		}
 	}
 	return res

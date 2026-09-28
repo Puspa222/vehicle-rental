@@ -102,6 +102,7 @@ CREATE TABLE "public"."business_address" (
     "ward_no" character varying(15) NULL,
     "tole" character varying(100) NULL,
     "zip_code" character varying(30) NULL,
+    "location_url" TEXT,
     "latitude" DECIMAL(10,8) NOT NULL,
     "longitude" DECIMAL(11,8) NOT NULL,
     "business_detail_id" character varying(16) NULL,
