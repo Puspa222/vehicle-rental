@@ -17,6 +17,7 @@ import { CreateAccountPage } from './pages/auth/CreateAccountPage';
 
 // Customer Pages
 import { HomePage } from './pages/customer/HomePage';
+import { RentalsPage } from './pages/customer/RentalsPage';
 import { CustomerVehiclesPage } from './pages/customer/CustomerVehiclesPage';
 import { CustomerBookingsPage } from './pages/customer/BookingsPage';
 import { ProfilePage } from './pages/customer/ProfilePage';
@@ -84,6 +85,7 @@ export default function App() {
             element={<ProtectedRoute allowedRole="CUSTOMER"><CustomerLayout /></ProtectedRoute>}
           >
             <Route index element={<HomePage />} />
+            <Route path="rentals" element={<RentalsPage />} />
             <Route path="vehicles" element={<CustomerVehiclesPage />} />
             <Route path="bookings" element={<CustomerBookingsPage />} />
             <Route path="profile" element={<ProfilePage />} />

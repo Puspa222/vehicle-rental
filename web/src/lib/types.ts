@@ -26,6 +26,8 @@ export interface Address {
   tole: string;
   ward_no: string;
   zip_code: string;
+  location_url?: string;
+  distance_km?: number;
 }
 
 export interface Province {

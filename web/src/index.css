@@ -32,6 +32,13 @@
   }
 }
 
+.leaflet-container {
+  z-index: 0;
+  height: 100%;
+  width: 100%;
+  font-family: inherit;
+}
+
 @layer components {
   .glass-card {
     @apply bg-white/70 backdrop-blur-md border border-white rounded-2xl shadow-glass;

@@ -174,6 +174,7 @@ export const api = {
         tole: string;
         ward_no: string;
         zip_code: string;
+        location_url: string;
       };
     }) => request<BusinessDetail>('POST', '/business-details', data, true, RESOURCE.BUSINESS),
   },
