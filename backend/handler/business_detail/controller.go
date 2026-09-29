@@ -163,6 +163,7 @@ func (c *Controller) HandleUpdateBusinessDetail(
 		existingDetail.Address.ZipCode = input.Body.Address.ZipCode
 		existingDetail.Address.Latitude = input.Body.Address.Latitude
 		existingDetail.Address.Longitude = input.Body.Address.Longitude
+		existingDetail.Address.LocationURL = input.Body.Address.LocationURL
 	} else {
 		existingDetail.Address = input.Body.Address.ToModel()
 	}
@@ -204,7 +205,17 @@ func (c *Controller) HandleFilterBusinessDetail(
 
 	for _, business := range result.Items {
 		dto := BusinessDetailDTO{}
-		items = append(items, utils.SafeDeref(dto.FromModel(&business)))
+		item := utils.SafeDeref(dto.FromModel(&business))
+		if filter.HasNearby() && item.Address != nil {
+			distance := utils.HaversineKm(
+				filter.Latitude,
+				filter.Longitude,
+				item.Address.Latitude,
+				item.Address.Longitude,
+			)
+			item.Address.DistanceKm = &distance
+		}
+		items = append(items, item)
 	}
 
 	return &common.Response[common.PaginatedResult[BusinessDetailDTO]]{

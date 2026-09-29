@@ -197,11 +197,17 @@ func (r *BusinessDetailRepository) FilterBusinessDetail(
 	}
 	sortOrder := fmt.Sprintf("%s %s", orderBy, ascDesc)
 
-	if err := query.
-		Where(query).
+	findQuery := query.Where(query).
 		Limit(pagination.Limit).
-		Offset(pagination.Page * pagination.Limit).
-		Order(sortOrder).
+		Offset(pagination.Page * pagination.Limit)
+	if filter.HasNearby() {
+		expr, args := filter.DistanceOrderExpr()
+		findQuery = findQuery.Order(gorm.Expr(expr, args...))
+	} else {
+		findQuery = findQuery.Order(sortOrder)
+	}
+
+	if err := findQuery.
 		Find(&businessDetails).
 		Offset(-1).
 		Limit(-1).

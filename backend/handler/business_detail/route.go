@@ -93,7 +93,7 @@ func RegisterRoute(
 			Method:      http.MethodGet,
 			Path:        "/business-details",
 			Summary:     "Filter Business Details",
-			Description: "Returns paginated business details.",
+			Description: "Returns paginated business details. Pass latitude and longitude to sort by nearest shops; optional radius_km filters by distance.",
 			Tags:        tags,
 			Middlewares: protectedMiddlewares,
 		},

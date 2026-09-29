@@ -8,16 +8,17 @@ import (
 )
 
 type BusinessAddressDTO struct {
-	ID          string  `json:"id,omitempty"`
-	Province    string  `json:"province" required:"true"`
-	District    string  `json:"district" required:"true"`
-	LocalBody   string  `json:"local_body" required:"true"`
-	WardNo      string  `json:"ward_no" required:"true"`
-	Tole        string  `json:"tole" required:"true"`
-	ZipCode     string  `json:"zip_code" required:"true"`
-	Latitude    float64 `json:"latitude" required:"true"`
-	Longitude   float64 `json:"longitude" required:"true"`
-	LocationURL string  `json:"location_url" required:"true"`
+	ID          string   `json:"id,omitempty"`
+	Province    string   `json:"province" required:"true"`
+	District    string   `json:"district" required:"true"`
+	LocalBody   string   `json:"local_body" required:"true"`
+	WardNo      string   `json:"ward_no" required:"true"`
+	Tole        string   `json:"tole" required:"true"`
+	ZipCode     string   `json:"zip_code" required:"true"`
+	Latitude    float64  `json:"latitude" required:"true"`
+	Longitude   float64  `json:"longitude" required:"true"`
+	LocationURL string   `json:"location_url" required:"true"`
+	DistanceKm  *float64 `json:"distance_km,omitempty"`
 }
 
 type BusinessDetailDTO struct {
@@ -117,6 +118,9 @@ type FilterBusinessDetailDTO struct {
 	LocalBody        string        `query:"local_body"`
 	KYCStatus        string        `query:"kyc_status"`
 	DetailsCompleted enum.BoolEnum `query:"details_completed" enum:"TRUE,FALSE"`
+	Latitude         float64       `query:"latitude"`
+	Longitude        float64       `query:"longitude"`
+	RadiusKm         float64       `query:"radius_km"`
 }
 
 func (d *FilterBusinessDetailDTO) ToModel() models.FilterBusinessDetail {
@@ -135,6 +139,9 @@ func (d *FilterBusinessDetailDTO) ToModel() models.FilterBusinessDetail {
 		LocalBody:        d.LocalBody,
 		KYCStatus:        d.KYCStatus,
 		DetailsCompleted: isDetailsCompleted,
+		Latitude:         d.Latitude,
+		Longitude:        d.Longitude,
+		RadiusKm:         d.RadiusKm,
 	}
 }
 
