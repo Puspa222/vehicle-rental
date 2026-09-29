@@ -1,6 +1,7 @@
 import React from 'react';
 import { BusinessDetail } from '@/lib/types';
 import { MapPin, Store } from 'lucide-react';
+import { formatDistanceKm } from '@/lib/geo';
 import { Badge } from './ui/Badge';
 
 interface RentalCardProps {
@@ -52,6 +53,11 @@ export function RentalCard({ business, onClick }: RentalCardProps) {
           <MapPin className="w-4 h-4 shrink-0 text-slate-400" />
           <span className="truncate">{locationString || 'Location not specified'}</span>
         </div>
+        {typeof address?.distance_km === 'number' && (
+          <p className="text-sm font-medium text-primary-600 mt-2">
+            {formatDistanceKm(address.distance_km)} away
+          </p>
+        )}
       </div>
     </div>
   );

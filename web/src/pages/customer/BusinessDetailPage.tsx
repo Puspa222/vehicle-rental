@@ -90,6 +90,16 @@ export function BusinessDetailPage() {
               <MapPin className="w-4 h-4 shrink-0" />
               <span>{locationString}</span>
             </div>
+            {address?.location_url && (
+              <a
+                href={address.location_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block mt-2 text-sm font-medium text-white underline underline-offset-2"
+              >
+                Open in maps
+              </a>
+            )}
           </div>
         </div>
       </div>

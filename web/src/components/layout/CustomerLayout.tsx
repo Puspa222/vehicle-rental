@@ -5,7 +5,6 @@ import { useUIStore } from '@/stores/uiStore';
 import { 
   Car, 
   Home, 
-  Search, 
   Store, 
   Clock, 
   User, 
@@ -37,6 +36,7 @@ export function CustomerLayout() {
 
   const navItems = [
     { to: '/customer', icon: Home, label: 'Home', end: true },
+    { to: '/customer/rentals', icon: Store, label: 'Rentals' },
     { to: '/customer/vehicles', icon: Car, label: 'Vehicles' },
     { to: '/customer/bookings', icon: Clock, label: 'Bookings' },
     { to: '/customer/profile', icon: User, label: 'Profile' },
@@ -142,7 +142,7 @@ export function CustomerLayout() {
             end={item.end}
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center p-2 rounded-lg transition-colors min-w-[64px]',
+                'flex flex-col items-center p-2 rounded-lg transition-colors min-w-[56px]',
                 isActive ? 'text-primary-500' : 'text-slate-600 hover:text-slate-800'
               )
             }

@@ -9,14 +9,16 @@ import { Button } from '@/components/ui/Button';
 import { FileUpload } from '@/components/ui/FileUpload';
 import { Select } from '@/components/ui/Select';
 import { useUIStore } from '@/stores/uiStore';
-import { ShieldCheck, User, Building, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, User, Building, MapPin } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
+import { MapLocationPicker } from '@/components/map/MapLocationPicker';
 
 export function KycVerificationPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const addToast = useUIStore((s) => s.addToast);
 
+  const [mapOpen, setMapOpen] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
   const [loading, setLoading] = useState(false);
 
@@ -49,6 +51,9 @@ export function KycVerificationPage() {
     businessPhoto: '',
     panPhoto: '',
     registrationPhoto: '',
+    latitude: 0,
+    longitude: 0,
+    locationUrl: '',
   });
 
   const { data: business, isLoading: loadingBusiness, error: businessError } = useQuery({
@@ -124,7 +129,7 @@ export function KycVerificationPage() {
               Your KYC documents have been submitted successfully and are currently under review by our team.
               We will notify you once the verification is complete.
             </p>
-            <Button variant="outline" onClick={() => navigate('/partner')}>
+            <Button variant="secondary" onClick={() => navigate('/partner')}>
               Return to Dashboard
             </Button>
           </CardContent>
@@ -181,6 +186,10 @@ export function KycVerificationPage() {
       addToast('Please upload PAN and Registration photos', 'error');
       return;
     }
+    if (!businessForm.locationUrl || (businessForm.latitude === 0 && businessForm.longitude === 0)) {
+      addToast('Please select your business location on the map', 'error');
+      return;
+    }
     
     setLoading(true);
     try {
@@ -198,8 +207,9 @@ export function KycVerificationPage() {
           tole: businessForm.tole.trim(),
           ward_no: businessForm.wardNo.trim(),
           zip_code: businessForm.zipCode.trim(),
-          latitude: 0,
-          longitude: 0,
+          latitude: businessForm.latitude,
+          longitude: businessForm.longitude,
+          location_url: businessForm.locationUrl,
         },
       });
       await queryClient.invalidateQueries({ queryKey: ['business-me'] });
@@ -337,7 +347,7 @@ export function KycVerificationPage() {
                   <h3 className="text-xl font-bold text-slate-900 mb-1">Business Details</h3>
                   <p className="text-sm text-slate-500">Provide your official business registration information.</p>
                 </div>
-                <Button variant="outline" size="sm" type="button" onClick={() => setStep(1)}>
+                <Button variant="ghost" size="sm" type="button" onClick={() => setStep(1)}>
                   Back
                 </Button>
               </div>
@@ -437,6 +447,27 @@ export function KycVerificationPage() {
                     onChange={(e) => setBusinessForm({ ...businessForm, zipCode: e.target.value })}
                   />
                 </div>
+
+                <div className="mt-6 p-4 rounded-xl border border-slate-200 bg-slate-50">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-slate-800">Map pin</p>
+                      <p className="text-sm text-slate-500">
+                        {businessForm.locationUrl
+                          ? `${businessForm.latitude.toFixed(5)}, ${businessForm.longitude.toFixed(5)}`
+                          : 'Open the map and drop a pin on your shop.'}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant={businessForm.locationUrl ? 'secondary' : 'primary'}
+                      onClick={() => setMapOpen(true)}
+                      leftIcon={<MapPin className="w-4 h-4" />}
+                    >
+                      {businessForm.locationUrl ? 'Change location' : 'Select on map'}
+                    </Button>
+                  </div>
+                </div>
               </div>
 
               <div className="pt-4 border-t border-slate-100">
@@ -472,6 +503,21 @@ export function KycVerificationPage() {
           )}
         </CardContent>
       </Card>
+
+      <MapLocationPicker
+        isOpen={mapOpen}
+        onClose={() => setMapOpen(false)}
+        initialLat={businessForm.latitude || undefined}
+        initialLng={businessForm.longitude || undefined}
+        onConfirm={(selection) => {
+          setBusinessForm((prev) => ({
+            ...prev,
+            latitude: selection.latitude,
+            longitude: selection.longitude,
+            locationUrl: selection.location_url,
+          }));
+        }}
+      />
     </div>
   );
 }
