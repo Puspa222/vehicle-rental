@@ -121,7 +121,7 @@ export function PartnerLayout() {
               end={item.end}
               className={({ isActive }) => cn(
                 'sidebar-link', 
-                isActive && 'text-white bg-accent/20 border border-accent/30'
+                isActive && 'text-black bg-accent/20 border border-accent/30'
               )}
             >
               <item.icon className="w-5 h-5" />
