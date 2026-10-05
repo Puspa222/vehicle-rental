@@ -7,6 +7,8 @@ import { MapPin, Store, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { VehicleCard } from '@/components/VehicleCard';
 import { Pagination } from '@/components/ui/Pagination';
+import { ReviewSection } from '@/components/ReviewSection';
+import { StarRating } from '@/components/ui/StarRating';
 
 export function BusinessDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -51,8 +53,11 @@ export function BusinessDetailPage() {
     .filter(Boolean)
     .join(', ');
 
+  const averageRating = business.average_rating ?? 0;
+  const totalReviews = business.total_reviews ?? 0;
+
   return (
-    <div className="pb-10 animate-fade-in">
+    <div className="pb-16 animate-fade-in">
       {/* Header / Cover */}
       <div className="relative h-48 md:h-64 bg-slate-100">
         {business.business_photo ? (
@@ -66,7 +71,7 @@ export function BusinessDetailPage() {
             <Store className="w-16 h-16" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 to-transparent"></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
         
         {/* Back Button */}
         <button
@@ -78,7 +83,7 @@ export function BusinessDetailPage() {
 
         <div className="absolute bottom-0 left-0 right-0 p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <div className="flex items-center gap-3 mb-2">
+            <div className="flex items-center gap-3 mb-2 flex-wrap">
               <h1 className="text-2xl md:text-3xl font-bold text-white drop-shadow-md">
                 {business.business_name}
               </h1>
@@ -86,16 +91,28 @@ export function BusinessDetailPage() {
                 <Badge variant="success" className="shadow-sm">Verified</Badge>
               )}
             </div>
-            <div className="flex items-center gap-2 text-slate-700 drop-shadow">
-              <MapPin className="w-4 h-4 shrink-0" />
-              <span>{locationString}</span>
+
+            <div className="flex items-center gap-4 text-white/90 text-sm drop-shadow mb-2 flex-wrap">
+              <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-lg backdrop-blur-md border border-white/10">
+                <StarRating rating={averageRating} size="sm" readonly />
+                <span className="font-bold ml-1 text-white">
+                  {averageRating > 0 ? averageRating.toFixed(1) : 'N/A'}
+                </span>
+                <span className="text-xs text-white/70">({totalReviews})</span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 shrink-0 text-white/70" />
+                <span>{locationString}</span>
+              </div>
             </div>
+
             {address?.location_url && (
               <a
                 href={address.location_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-block mt-2 text-sm font-medium text-white underline underline-offset-2"
+                className="inline-block text-xs font-medium text-white/80 hover:text-white underline underline-offset-2"
               >
                 Open in maps
               </a>
@@ -104,41 +121,50 @@ export function BusinessDetailPage() {
         </div>
       </div>
 
-      <div className="p-4 md:p-6 max-w-7xl mx-auto mt-4">
-        <h2 className="text-xl font-bold text-slate-900 mb-6">Available Vehicles</h2>
-        
-        {vehiclesLoading ? (
-          <div className="flex justify-center py-10">
-            <Spinner className="text-primary-500" />
-          </div>
-        ) : (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-              {vehiclesData?.items?.map((vehicle) => (
-                <VehicleCard 
-                  key={vehicle.id} 
-                  vehicle={vehicle} 
-                  onClick={() => navigate(`/customer/vehicle/${vehicle.id}`)}
+      <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-12 mt-4">
+        {/* Vehicles Section */}
+        <section>
+          <h2 className="text-xl font-bold text-slate-900 mb-6">Available Vehicles</h2>
+          
+          {vehiclesLoading ? (
+            <div className="flex justify-center py-10">
+              <Spinner className="text-primary-500" />
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+                {vehiclesData?.items?.map((vehicle) => (
+                  <VehicleCard 
+                    key={vehicle.id} 
+                    vehicle={vehicle} 
+                    onClick={() => navigate(`/customer/vehicle/${vehicle.id}`)}
+                  />
+                ))}
+                {(!vehiclesData?.items || vehiclesData.items.length === 0) && (
+                  <div className="col-span-full text-center py-12 text-slate-600 bg-white rounded-xl border border-slate-200">
+                    No vehicles available for this business.
+                  </div>
+                )}
+              </div>
+              
+              {vehiclesData && vehiclesData.total > 0 && (
+                <Pagination
+                  currentPage={page}
+                  totalItems={vehiclesData.total}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setPage}
                 />
-              ))}
-              {(!vehiclesData?.items || vehiclesData.items.length === 0) && (
-                <div className="col-span-full text-center py-12 text-slate-600 bg-white rounded-xl border border-slate-200">
-                  No vehicles available for this business.
-                </div>
               )}
             </div>
-            
-            {vehiclesData && vehiclesData.total > 0 && (
-              <Pagination
-                currentPage={page}
-                totalItems={vehiclesData.total}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setPage}
-              />
-            )}
-          </div>
-        )}
+          )}
+        </section>
+
+        {/* Ratings & Reviews Section */}
+        <section className="pt-6 border-t border-slate-200/80">
+          <ReviewSection businessId={id!} />
+        </section>
       </div>
     </div>
   );
 }
+

@@ -1,6 +1,6 @@
 import React from 'react';
 import { BusinessDetail } from '@/lib/types';
-import { MapPin, Store } from 'lucide-react';
+import { MapPin, Store, Star } from 'lucide-react';
 import { formatDistanceKm } from '@/lib/geo';
 import { Badge } from './ui/Badge';
 
@@ -14,6 +14,9 @@ export function RentalCard({ business, onClick }: RentalCardProps) {
   const locationString = [address?.tole, address?.local_body, address?.district]
     .filter(Boolean)
     .join(', ');
+
+  const rating = business.average_rating ?? 0;
+  const reviewsCount = business.total_reviews ?? 0;
 
   return (
     <div
@@ -42,12 +45,22 @@ export function RentalCard({ business, onClick }: RentalCardProps) {
             </Badge>
           </div>
         )}
+
+        {rating > 0 && (
+          <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-lg border border-slate-200/50 shadow-sm flex items-center gap-1">
+            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+            <span className="text-xs font-bold text-slate-900">{rating.toFixed(1)}</span>
+            <span className="text-[10px] text-slate-500">({reviewsCount})</span>
+          </div>
+        )}
       </div>
 
       <div className="p-5">
-        <h3 className="text-lg font-bold text-slate-900 truncate group-hover:text-primary-400 transition-colors mb-1">
-          {business.business_name}
-        </h3>
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <h3 className="text-lg font-bold text-slate-900 truncate group-hover:text-primary-400 transition-colors">
+            {business.business_name}
+          </h3>
+        </div>
         
         <div className="flex items-center gap-1.5 text-sm text-slate-600 mt-2">
           <MapPin className="w-4 h-4 shrink-0 text-slate-400" />
@@ -62,3 +75,4 @@ export function RentalCard({ business, onClick }: RentalCardProps) {
     </div>
   );
 }
+
