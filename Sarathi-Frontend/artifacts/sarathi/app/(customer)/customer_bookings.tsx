@@ -17,7 +17,7 @@ import BookingCard from '@/components/BookingCard';
 import type { Booking } from '@/lib/types';
 
 const STATUS_TABS = [
-  { label: 'All', value: 'TOTAL' },
+  { label: 'All', value: '' },
   { label: 'Active', value: 'BOOKED' },
   { label: 'Picked Up', value: 'PICKED_UP' },
   { label: 'Completed', value: 'COMPLETED' },
