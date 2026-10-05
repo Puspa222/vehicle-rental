@@ -90,36 +90,65 @@ export function BookingCard({ booking, variant, onStatusChange }: BookingCardPro
         )}
       </div>
 
-      {isPartner && onStatusChange && (booking.booking_status === 'BOOKED' || booking.booking_status === 'PICKED_UP') && (
-        <div className="px-5 py-3 bg-slate-100/80 border-t border-slate-300/50 flex flex-wrap items-center justify-end gap-3">
-          {booking.booking_status === 'BOOKED' && (
-            <>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="text-danger hover:text-danger-light hover:bg-danger/10"
-                onClick={() => onStatusChange(booking, 'CANCELED')}
-              >
-                Cancel Booking
-              </Button>
-              <Button 
-                variant="primary" 
-                size="sm"
-                onClick={() => onStatusChange(booking, 'PICKED_UP')}
-              >
-                Mark Picked Up
-              </Button>
-            </>
-          )}
-          {booking.booking_status === 'PICKED_UP' && (
-            <Button 
-              variant="primary" 
-              size="sm"
-              onClick={() => onStatusChange(booking, 'COMPLETED')}
+      {isPartner && onStatusChange && (
+        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-slate-500">Change Status:</span>
+            <select
+              value={booking.booking_status}
+              onChange={(e) => onStatusChange(booking, e.target.value as BookingStatus)}
+              className="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer shadow-sm"
             >
-              Mark Completed
-            </Button>
-          )}
+              <option value="BOOKED">BOOKED (Active)</option>
+              <option value="PICKED_UP">PICKED UP</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="CANCELED">CANCELED</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {booking.booking_status === 'BOOKED' && (
+              <>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="text-danger hover:text-danger-light hover:bg-danger/10 text-xs"
+                  onClick={() => onStatusChange(booking, 'CANCELED')}
+                >
+                  Cancel Booking
+                </Button>
+                <Button 
+                  variant="primary" 
+                  size="sm"
+                  className="text-xs"
+                  onClick={() => onStatusChange(booking, 'PICKED_UP')}
+                >
+                  Mark Picked Up
+                </Button>
+              </>
+            )}
+
+            {booking.booking_status === 'PICKED_UP' && (
+              <>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="text-danger hover:text-danger-light hover:bg-danger/10 text-xs"
+                  onClick={() => onStatusChange(booking, 'CANCELED')}
+                >
+                  Cancel Booking
+                </Button>
+                <Button 
+                  variant="primary" 
+                  size="sm"
+                  className="text-xs"
+                  onClick={() => onStatusChange(booking, 'COMPLETED')}
+                >
+                  Mark Completed
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       )}
     </div>

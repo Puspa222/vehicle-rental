@@ -42,10 +42,12 @@ export function PartnerBookingsPage() {
   });
 
   const handleStatusChange = (booking: Booking, newStatus: BookingStatus) => {
+    if (booking.booking_status === newStatus) return;
+
     openConfirm({
       title: 'Confirm Status Update',
-      message: `Are you sure you want to change the status to ${newStatus.replace('_', ' ')}?`,
-      confirmLabel: 'Confirm',
+      message: `Are you sure you want to change the status of Booking #${booking.id.slice(-6).toUpperCase()} to ${newStatus.replace('_', ' ')}?`,
+      confirmLabel: 'Update Status',
       variant: newStatus === 'CANCELED' ? 'destructive' : 'default',
       onConfirm: async () => {
         await updateStatusMutation.mutateAsync({ id: booking.id, status: newStatus });
