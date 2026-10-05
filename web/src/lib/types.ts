@@ -62,6 +62,8 @@ export interface BusinessDetail {
   address: Address;
   details_completed: boolean;
   kyc_status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  average_rating?: number;
+  total_reviews?: number;
 }
 
 export interface BusinessOwnerDetail {
