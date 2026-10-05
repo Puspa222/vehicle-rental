@@ -396,7 +396,8 @@ func (s *Service) UpdateBookingStatus(
 
 	err = s.repo.Transaction(ctx, func(bookingRepo *repository.BookingRepository) error {
 
-		if status == framework.BookingStatusCompleted || status == framework.BookingStatusCancelled {
+		if (status == framework.BookingStatusCompleted || status == framework.BookingStatusCancelled) &&
+			booking.BookingStatus != framework.BookingStatusCompleted && booking.BookingStatus != framework.BookingStatusCancelled {
 
 			vehicleRepo := s.vehicleRepo.WithTx(bookingRepo.GetDB())
 
@@ -407,11 +408,8 @@ func (s *Service) UpdateBookingStatus(
 			if err != nil {
 				return err
 			}
-			if status == framework.BookingStatusCancelled {
-				vehicle.AvailableNumber -= booking.BookedVehicleQuantity
-			} else {
-				vehicle.AvailableNumber += booking.BookedVehicleQuantity
-			}
+
+			vehicle.AvailableNumber += booking.BookedVehicleQuantity
 
 			if _, err := vehicleRepo.UpdateVehicle(
 				ctx,
