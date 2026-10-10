@@ -36,9 +36,10 @@ type Env struct {
 }
 
 var globalEnv = Env{
-	LogLevel:   "info",
-	DBPort:     "5432",
+	LogLevel:  "info",
+	DBPort:    "5432",
 	DBTimeZone: "UTC",
+	ReturnURL: "http://localhost:5173/customer/payment/verify",
 }
 
 func GetEnv() Env {
