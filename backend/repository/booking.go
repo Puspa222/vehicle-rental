@@ -201,6 +201,23 @@ func (r *BookingRepository) UpdateBookingStatus(
 	return nil
 }
 
+func (r *BookingRepository) UpdatePaymentStatus(
+	ctx context.Context,
+	bookingID string,
+	paymentStatus string,
+) error {
+	if err := r.db.
+		WithContext(ctx).
+		Model(&models.Booking{}).
+		Where("id = ?", bookingID).
+		Update("payment_status", paymentStatus).
+		Error; err != nil {
+		r.logger.Error("[booking] error: UpdatePaymentStatus::", err)
+		return common.HandleDBError(err, domainerror.ErrBooking)
+	}
+	return nil
+}
+
 func (r *BookingRepository) GetCompletedBookingByUserAndBusiness(
 	ctx context.Context,
 	userID string,
