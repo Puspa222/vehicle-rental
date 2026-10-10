@@ -23,6 +23,7 @@ import { CustomerBookingsPage } from './pages/customer/BookingsPage';
 import { ProfilePage } from './pages/customer/ProfilePage';
 import { BusinessDetailPage } from './pages/customer/BusinessDetailPage';
 import { VehicleDetailPage } from './pages/customer/VehicleDetailPage';
+import { PaymentVerifyPage } from './pages/customer/PaymentVerifyPage';
 
 // Partner Pages
 import { DashboardPage } from './pages/partner/DashboardPage';
@@ -91,6 +92,7 @@ export default function App() {
             <Route path="profile" element={<ProfilePage />} />
             <Route path="business/:id" element={<BusinessDetailPage />} />
             <Route path="vehicle/:id" element={<VehicleDetailPage />} />
+            <Route path="payment/verify" element={<PaymentVerifyPage />} />
           </Route>
 
           {/* Partner Routes */}
