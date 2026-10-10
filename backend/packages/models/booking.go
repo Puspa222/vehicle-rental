@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
+	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/types/postgres"
 	"gorm.io/gorm"
 )
@@ -107,7 +108,7 @@ func (f FilterBooking) GetQuery(
 		query = query.Where("payment_status = ?", f.PaymentStatus)
 	} else if strings.TrimSpace(f.BookingStatus) == "" {
 		// Default query: do not show unverified/unpaid abandoned pending bookings
-		query = query.Where("NOT (booking_status = 'PENDING' AND payment_status = 'UNPAID')")
+		query = query.Where("NOT (booking_status = ? AND payment_status = ?)", framework.BookingStatusPending, framework.PaymentStatusUnpaid)
 	}
 
 	return query, nil

@@ -40,6 +40,7 @@ const (
 )
 
 const (
+	BookingStatusPending   = "PENDING"
 	BookingStatusBooked    = "BOOKED"
 	BookingStatusCompleted = "COMPLETED"
 	BookingStatusCancelled = "CANCELED"
@@ -47,6 +48,11 @@ const (
 )
 
 const (
-	PaymentStatusUnpaid = "UNPAID"
-	PaymentStatusPaid   = "PAID"
+	PaymentStatusInitiated = "INITIATED"
+	PaymentStatusUnpaid    = "UNPAID"
+	PaymentStatusPaid      = "PAID"
+	PaymentStatusCompleted = "COMPLETED"
+	PaymentStatusFailed    = "FAILED"
 )
+
+

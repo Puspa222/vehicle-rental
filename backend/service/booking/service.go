@@ -76,8 +76,8 @@ func (s *Service) CreateBooking(
 	booking.PricingType = vehicle.PricingType
 	booking.PricePerUnit = float64(vehicle.Amount)
 	booking.TotalCost = float64(vehicle.Amount) * float64(booking.RentalDuration) * float64(booking.BookedVehicleQuantity)
-	booking.BookingStatus = "PENDING"
-	booking.PaymentStatus = "UNPAID"
+	booking.BookingStatus = framework.BookingStatusPending
+	booking.PaymentStatus = framework.PaymentStatusUnpaid
 
 	var createdBooking *models.Booking
 
@@ -123,7 +123,7 @@ func (s *Service) CreateBooking(
 		PIDX:           initiateResp.PIDX,
 		AmountPaisa:    amountPaisa,
 		PaymentGateway: "KHALTI",
-		PaymentStatus:  "INITIATED",
+		PaymentStatus:  framework.PaymentStatusInitiated,
 		PaymentURL:     initiateResp.PaymentURL,
 	}
 
@@ -150,7 +150,7 @@ func (s *Service) VerifyPayment(
 	}
 
 	// Idempotency check: Return immediately if already processed
-	if payment.PaymentStatus == "COMPLETED" {
+	if payment.PaymentStatus == framework.PaymentStatusCompleted {
 		booking, err := s.repo.GetBookingByID(ctx, payment.BookingID)
 		return booking, payment.PaymentStatus, err
 	}
@@ -176,12 +176,12 @@ func (s *Service) VerifyPayment(
 				return err
 			}
 			if vehicle.AvailableNumber < booking.BookedVehicleQuantity {
-				_ = paymentRepo.UpdatePaymentStatus(ctx, pidx, "FAILED", lookupResp.TransactionID)
+				_ = paymentRepo.UpdatePaymentStatus(ctx, pidx, framework.PaymentStatusFailed, lookupResp.TransactionID)
 				_ = bookingRepo.UpdateBookingStatus(ctx, booking.ID, framework.BookingStatusCancelled)
-				_ = bookingRepo.UpdatePaymentStatus(ctx, booking.ID, "FAILED")
+				_ = bookingRepo.UpdatePaymentStatus(ctx, booking.ID, framework.PaymentStatusFailed)
 
 				booking.BookingStatus = framework.BookingStatusCancelled
-				booking.PaymentStatus = "FAILED"
+				booking.PaymentStatus = framework.PaymentStatusFailed
 
 				return domainerror.ErrRequestedVehicleNumberUnavailable
 			}
@@ -192,7 +192,7 @@ func (s *Service) VerifyPayment(
 				return err
 			}
 
-			if err := paymentRepo.UpdatePaymentStatus(ctx, pidx, "COMPLETED", lookupResp.TransactionID); err != nil {
+			if err := paymentRepo.UpdatePaymentStatus(ctx, pidx, framework.PaymentStatusCompleted, lookupResp.TransactionID); err != nil {
 				return err
 			}
 
@@ -200,17 +200,17 @@ func (s *Service) VerifyPayment(
 				return err
 			}
 
-			if err := bookingRepo.UpdatePaymentStatus(ctx, booking.ID, "PAID"); err != nil {
+			if err := bookingRepo.UpdatePaymentStatus(ctx, booking.ID, framework.PaymentStatusPaid); err != nil {
 				return err
 			}
 
 			booking.BookingStatus = framework.BookingStatusBooked
-			booking.PaymentStatus = "PAID"
+			booking.PaymentStatus = framework.PaymentStatusPaid
 
 			return nil
 		} else {
 			// Status: User canceled, Expired, or Failed
-			if err := paymentRepo.UpdatePaymentStatus(ctx, pidx, "FAILED", lookupResp.TransactionID); err != nil {
+			if err := paymentRepo.UpdatePaymentStatus(ctx, pidx, framework.PaymentStatusFailed, lookupResp.TransactionID); err != nil {
 				return err
 			}
 
@@ -218,12 +218,12 @@ func (s *Service) VerifyPayment(
 				return err
 			}
 
-			if err := bookingRepo.UpdatePaymentStatus(ctx, booking.ID, "FAILED"); err != nil {
+			if err := bookingRepo.UpdatePaymentStatus(ctx, booking.ID, framework.PaymentStatusFailed); err != nil {
 				return err
 			}
 
 			booking.BookingStatus = framework.BookingStatusCancelled
-			booking.PaymentStatus = "FAILED"
+			booking.PaymentStatus = framework.PaymentStatusFailed
 
 			return nil
 		}
