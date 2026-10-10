@@ -105,6 +105,9 @@ func (f FilterBooking) GetQuery(
 
 	if strings.TrimSpace(f.PaymentStatus) != "" {
 		query = query.Where("payment_status = ?", f.PaymentStatus)
+	} else if strings.TrimSpace(f.BookingStatus) == "" {
+		// Default query: do not show unverified/unpaid abandoned pending bookings
+		query = query.Where("NOT (booking_status = 'PENDING' AND payment_status = 'UNPAID')")
 	}
 
 	return query, nil
