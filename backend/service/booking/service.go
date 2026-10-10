@@ -82,13 +82,8 @@ func (s *Service) CreateBooking(
 	var createdBooking *models.Booking
 
 	err = s.repo.Transaction(ctx, func(bookingRepo *repository.BookingRepository) error {
-		vehicleRepo := s.vehicleRepo.WithTx(bookingRepo.GetDB())
-
-		vehicle.AvailableNumber = vehicle.AvailableNumber - booking.BookedVehicleQuantity
-		if _, err := vehicleRepo.UpdateVehicle(ctx, vehicle); err != nil {
-			return err
-		}
-
+		// Note: Vehicle availability is checked above, but stock is NOT decremented here.
+		// Stock will be decremented only upon successful payment verification in VerifyPayment.
 		resBooking, err := bookingRepo.CreateBooking(ctx, booking)
 		if err != nil {
 			return err
@@ -175,42 +170,62 @@ func (s *Service) VerifyPayment(
 		vehicleRepo := s.vehicleRepo.WithTx(bookingRepo.GetDB())
 
 		if lookupResp.Status == "Completed" {
+			// Verify vehicle availability before finalizing booking
+			vehicle, err := vehicleRepo.GetVehicleByID(ctx, booking.VehicleID)
+			if err != nil {
+				return err
+			}
+			if vehicle.AvailableNumber < booking.BookedVehicleQuantity {
+				_ = paymentRepo.UpdatePaymentStatus(ctx, pidx, "FAILED", lookupResp.TransactionID)
+				_ = bookingRepo.UpdateBookingStatus(ctx, booking.ID, framework.BookingStatusCancelled)
+				_ = bookingRepo.UpdatePaymentStatus(ctx, booking.ID, "FAILED")
+
+				booking.BookingStatus = framework.BookingStatusCancelled
+				booking.PaymentStatus = "FAILED"
+
+				return domainerror.ErrRequestedVehicleNumberUnavailable
+			}
+
+			// Decrement vehicle stock now that payment is confirmed
+			vehicle.AvailableNumber -= booking.BookedVehicleQuantity
+			if _, err := vehicleRepo.UpdateVehicle(ctx, vehicle); err != nil {
+				return err
+			}
+
 			if err := paymentRepo.UpdatePaymentStatus(ctx, pidx, "COMPLETED", lookupResp.TransactionID); err != nil {
 				return err
 			}
-			booking.BookingStatus = framework.BookingStatusBooked
-			booking.PaymentStatus = "PAID"
 
 			if err := bookingRepo.UpdateBookingStatus(ctx, booking.ID, framework.BookingStatusBooked); err != nil {
 				return err
 			}
 
-			return bookingRepo.GetDB().WithContext(ctx).Model(&models.Booking{}).
-				Where("id = ?", booking.ID).
-				Update("payment_status", "PAID").Error
+			if err := bookingRepo.UpdatePaymentStatus(ctx, booking.ID, "PAID"); err != nil {
+				return err
+			}
+
+			booking.BookingStatus = framework.BookingStatusBooked
+			booking.PaymentStatus = "PAID"
+
+			return nil
 		} else {
 			// Status: User canceled, Expired, or Failed
 			if err := paymentRepo.UpdatePaymentStatus(ctx, pidx, "FAILED", lookupResp.TransactionID); err != nil {
 				return err
 			}
 
-			// Restore reserved vehicle quantity
-			vehicle, err := vehicleRepo.GetVehicleByID(ctx, booking.VehicleID)
-			if err == nil {
-				vehicle.AvailableNumber += booking.BookedVehicleQuantity
-				_, _ = vehicleRepo.UpdateVehicle(ctx, vehicle)
+			if err := bookingRepo.UpdateBookingStatus(ctx, booking.ID, framework.BookingStatusCancelled); err != nil {
+				return err
+			}
+
+			if err := bookingRepo.UpdatePaymentStatus(ctx, booking.ID, "FAILED"); err != nil {
+				return err
 			}
 
 			booking.BookingStatus = framework.BookingStatusCancelled
 			booking.PaymentStatus = "FAILED"
 
-			if err := bookingRepo.UpdateBookingStatus(ctx, booking.ID, framework.BookingStatusCancelled); err != nil {
-				return err
-			}
-
-			return bookingRepo.GetDB().WithContext(ctx).Model(&models.Booking{}).
-				Where("id = ?", booking.ID).
-				Update("payment_status", "FAILED").Error
+			return nil
 		}
 	})
 
