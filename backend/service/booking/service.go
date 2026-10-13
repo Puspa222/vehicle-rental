@@ -100,7 +100,7 @@ func (s *Service) CreateBooking(
 	amountPaisa := int64(createdBooking.TotalCost * 100)
 
 	khaltiReq := khalti.InitiateRequest{
-		WebsiteURL:      "https://sarathi.com",
+		WebsiteURL:      "http://localhost:3000/customer/bookings",
 		ReturnURL:       s.env.ReturnURL,
 		Amount:          amountPaisa,
 		PurchaseOrderID: createdBooking.ID,
@@ -150,7 +150,8 @@ func (s *Service) VerifyPayment(
 	}
 
 	// Idempotency check: Return immediately if already processed
-	if payment.PaymentStatus == framework.PaymentStatusCompleted {
+	if payment.PaymentStatus == framework.PaymentStatusCompleted ||
+		payment.PaymentStatus == framework.PaymentStatusPaid {
 		booking, err := s.repo.GetBookingByID(ctx, payment.BookingID)
 		return booking, payment.PaymentStatus, err
 	}
@@ -233,7 +234,15 @@ func (s *Service) VerifyPayment(
 		return nil, "", err
 	}
 
-	return booking, lookupResp.Status, nil
+	// Normalize Khalti's mixed-case status ("Completed") to our own constants
+	var normalizedStatus string
+	if lookupResp.Status == "Completed" {
+		normalizedStatus = framework.PaymentStatusCompleted
+	} else {
+		normalizedStatus = framework.PaymentStatusFailed
+	}
+
+	return booking, normalizedStatus, nil
 }
 
 func (s *Service) GetBookingByID(

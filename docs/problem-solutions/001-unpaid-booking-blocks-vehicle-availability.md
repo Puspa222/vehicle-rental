@@ -101,7 +101,7 @@ New route at `/customer/payment/verify` handles the Khalti redirect callback, ca
 
 **File:** `backend/packages/pkg/framework/env.go`
 
-Set default `ReturnURL` to `http://localhost:5173/customer/payment/verify`.
+Set default `ReturnURL` to `http://localhost:3000/customer/payment/verify`.
 
 > **Production:** Set the `RETURN_URL` env variable to your deployed URL.
 
