@@ -81,35 +81,38 @@ func (c *Controller) HandleVerifyPayment(
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
-	go func() {
-		if err := c.notificationService.
-			SendBookingConfirmedToOwner(
+	// Only send confirmation notifications for successful payments
+	if paymentStatus == framework.PaymentStatusCompleted {
+		go func() {
+			if err := c.notificationService.
+				SendBookingConfirmedToOwner(
+					ctx,
+					booking.Business.Owner.User.Email,
+					booking.User.FullName,
+					booking.Vehicle.Company,
+					strconv.Itoa(booking.BookedVehicleQuantity),
+					booking.PickUpDate,
+					booking.ReturnDate,
+					float64((booking.BookedVehicleQuantity)*(booking.Vehicle.Amount)),
+				); err != nil {
+				c.logger.Errorf("error: SendBookingConfirmation err::%s", err.Error())
+			}
+		}()
+
+		go func() {
+			if err := c.notificationService.SendBookingConfirmedToUser(
 				ctx,
-				booking.Business.Owner.User.Email,
-				booking.User.FullName,
+				booking.User.Email,
+				booking.Business.BusinessName,
 				booking.Vehicle.Company,
 				strconv.Itoa(booking.BookedVehicleQuantity),
 				booking.PickUpDate,
 				booking.ReturnDate,
-				float64((booking.BookedVehicleQuantity)*(booking.Vehicle.Amount)),
 			); err != nil {
-			c.logger.Errorf("error: SendBookingConfirmation err::%s", err.Error())
-		}
-	}()
-
-	go func() {
-		if err := c.notificationService.SendBookingConfirmedToUser(
-			ctx,
-			booking.User.Email,
-			booking.Business.BusinessName,
-			booking.Vehicle.Company,
-			strconv.Itoa(booking.BookedVehicleQuantity),
-			booking.PickUpDate,
-			booking.ReturnDate,
-		); err != nil {
-			c.logger.Errorf("error: SendBookingConfirmation err::%s", err.Error())
-		}
-	}()
+				c.logger.Errorf("error: SendBookingConfirmation err::%s", err.Error())
+			}
+		}()
+	}
 
 	return &common.Response[PaymentVerifyResponseDTO]{
 		Body: PaymentVerifyResponseDTO{

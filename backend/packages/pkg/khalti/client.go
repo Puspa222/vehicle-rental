@@ -131,6 +131,12 @@ func (c *Client) LookupPayment(ctx context.Context, pidx string) (*LookupRespons
 	}
 	defer res.Body.Close()
 
+	if res.StatusCode != http.StatusOK {
+		var errResp map[string]interface{}
+		_ = json.NewDecoder(res.Body).Decode(&errResp)
+		return nil, fmt.Errorf("khalti lookup error (status %d): %v", res.StatusCode, errResp)
+	}
+
 	var resp LookupResponse
 	if err := json.NewDecoder(res.Body).Decode(&resp); err != nil {
 		return nil, fmt.Errorf("failed to decode khalti lookup response: %w", err)
