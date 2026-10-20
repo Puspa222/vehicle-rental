@@ -172,7 +172,7 @@ func (s *Service) VerifyPayment(
 
 		if lookupResp.Status == "Completed" {
 			// Verify vehicle availability before finalizing booking
-			vehicle, err := vehicleRepo.GetVehicleByID(ctx, booking.VehicleID)
+			vehicle, err := vehicleRepo.GetVehicleByIDForUpdate(ctx, booking.VehicleID)
 			if err != nil {
 				return err
 			}
