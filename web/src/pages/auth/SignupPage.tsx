@@ -28,6 +28,7 @@ export function SignupPage() {
     register,
     handleSubmit,
     formState: { errors },
+    setError,
   } = useForm<SignupForm>({
     resolver: zodResolver(signupSchema),
   });

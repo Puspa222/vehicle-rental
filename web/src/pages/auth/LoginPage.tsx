@@ -32,6 +32,7 @@ export function LoginPage() {
     register,
     handleSubmit,
     formState: { errors },
+    setError,
   } = useRHForm<LoginForm>({
     resolver: zodResolver(loginSchema),
   });
