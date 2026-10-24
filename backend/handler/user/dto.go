@@ -90,6 +90,71 @@ type RefreshAccessTokenResponse struct {
 	AccessToken string `json:"access_token"`
 }
 
+type BusinessDetailResponse struct {
+	ID                 string `json:"id"`
+	BusinessName       string `json:"business_name"`
+	BusinessPhoto      string `json:"business_photo"`
+	PANNumber          string `json:"pan_number"`
+	RegistrationNumber string `json:"registration_number"`
+	PANPhoto           string `json:"pan_photo"`
+	RegistrationPhoto  string `json:"registration_photo"`
+	DetailsCompleted   bool   `json:"details_completed"`
+	KYCStatus          string `json:"kyc_status"`
+}
+
+func (r *BusinessDetailResponse) FromModel(
+	business *models.BusinessDetail,
+) *BusinessDetailResponse {
+	if business == nil {
+		return nil
+	}
+
+	return &BusinessDetailResponse{
+		ID:                 business.ID,
+		BusinessName:       business.BusinessName,
+		BusinessPhoto:      business.BusinessPhoto,
+		PANNumber:          business.PANNumber,
+		RegistrationNumber: business.RegistrationNumber,
+		PANPhoto:           business.PANPhoto,
+		RegistrationPhoto:  business.RegistrationPhoto,
+		DetailsCompleted:   business.DetailsCompleted,
+		KYCStatus:          business.KYCStatus,
+	}
+}
+
+type WhoAmIResponse struct {
+	ID         string    `json:"id"`
+	Email      string    `json:"email"`
+	FullName   string    `json:"full_name"`
+	IsVerified bool      `json:"is_verified"`
+	Role       string    `json:"role"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+
+	BusinessDetails *BusinessDetailResponse `json:"business_details,omitempty"`
+}
+
+func (r *WhoAmIResponse) FromModel(
+	user *models.User,
+	business *models.BusinessDetail,
+) *WhoAmIResponse {
+	resp := &WhoAmIResponse{
+		ID:         user.ID,
+		Email:      user.Email,
+		FullName:   user.FullName,
+		IsVerified: user.IsVerified,
+		Role:       user.Role,
+		CreatedAt:  user.CreatedAt,
+		UpdatedAt:  user.UpdatedAt,
+	}
+
+	if business != nil {
+		resp.BusinessDetails = (&BusinessDetailResponse{}).FromModel(business)
+	}
+
+	return resp
+}
+
 type ForgotPasswordInitRequest struct {
 	Email string `json:"email" required:"true"`
 }

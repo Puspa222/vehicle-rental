@@ -78,8 +78,14 @@ CREATE TABLE "public"."business_details" (
     "pan_number" VARCHAR(50) NOT NULL,
     "registration_number" VARCHAR(100) NOT NULL,
 
+    "pan_photo" TEXT,
+    "registration_photo" TEXT,
+
     "details_completed" BOOLEAN NOT NULL DEFAULT FALSE,
     "kyc_status" VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+
+    "average_rating" NUMERIC(3,2) NOT NULL DEFAULT 0.00,
+    "total_reviews" INTEGER NOT NULL DEFAULT 0,
 
     "created_at" TIMESTAMPTZ,
     "updated_at" TIMESTAMPTZ,
@@ -104,6 +110,7 @@ CREATE TABLE "public"."business_address" (
     "ward_no" character varying(15) NULL,
     "tole" character varying(100) NULL,
     "zip_code" character varying(30) NULL,
+    "location_url" TEXT,
     "latitude" DECIMAL(10,8) NOT NULL,
     "longitude" DECIMAL(11,8) NOT NULL,
     "business_detail_id" character varying(16) NULL,
@@ -129,6 +136,7 @@ CREATE TABLE "public"."vehicle" (
     "pricing_type" character varying(100) NULL,
     "amount" integer NOT NULL,
     "note" TEXT,
+    PRIMARY KEY ("id"),
     "business_id" character varying(16) NULL,
     CONSTRAINT "fk_vehicle_business_details" FOREIGN KEY("business_id") REFERENCES "public"."business_details"("id") ON UPDATE CASCADE ON DELETE
     SET NULL
@@ -151,3 +159,121 @@ CREATE TABLE "public"."ai_summary" (
         ON UPDATE CASCADE ON DELETE CASCADE
 );
 CREATE INDEX "idx_ai_summary_deleted_at" ON "public"."ai_summary" ("deleted_at");
+
+CREATE TABLE "public"."booking" (
+    id                        character varying(16) NOT NULL,
+    user_id                   VARCHAR(16) NOT NULL,
+    vehicle_id                VARCHAR(16) NOT NULL,
+    business_id               VARCHAR(16) NOT NULL,
+    pick_up_date              TIMESTAMPTZ NOT NULL,
+    return_date               TIMESTAMPTZ NOT NULL,
+    pricing_type              VARCHAR(20) NOT NULL,
+    price_per_unit            NUMERIC(10,2) NOT NULL,
+    rental_duration           INTEGER NOT NULL,
+    booked_vehicle_quantity   INTEGER NOT NULL DEFAULT 1,
+    total_cost                NUMERIC(10,2) NOT NULL,
+    booking_status            VARCHAR(20) NOT NULL DEFAULT 'BOOKED',
+    payment_status            VARCHAR(20) NOT NULL DEFAULT 'UNPAID',
+    remarks                   TEXT,
+    created_at                TIMESTAMPTZ DEFAULT NOW(),
+    updated_at                TIMESTAMPTZ DEFAULT NOW(),
+    deleted_at                TIMESTAMPTZ,
+    PRIMARY KEY (id),
+
+    CONSTRAINT fk_booking_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_booking_vehicle
+        FOREIGN KEY (vehicle_id)
+        REFERENCES vehicle(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_booking_business
+        FOREIGN KEY (business_id)
+        REFERENCES business_details(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_booking_dates
+        CHECK (return_date > pick_up_date),
+
+    CONSTRAINT chk_rental_duration
+        CHECK (rental_duration > 0),
+
+    CONSTRAINT chk_booked_vehicle_quantity
+        CHECK (booked_vehicle_quantity > 0),
+
+    CONSTRAINT chk_price_per_unit
+        CHECK (price_per_unit >= 0),
+
+    CONSTRAINT chk_total_cost
+        CHECK (total_cost >= 0)
+);
+
+-- Reviews
+CREATE TABLE "public"."reviews" (
+    "id"            character varying(16) NOT NULL,
+    "user_id"       VARCHAR(16) NOT NULL,
+    "business_id"   VARCHAR(16) NOT NULL,
+    "rating"        SMALLINT NOT NULL,
+    "review"        TEXT,
+    "created_at"    TIMESTAMPTZ DEFAULT NOW(),
+    "updated_at"    TIMESTAMPTZ DEFAULT NOW(),
+    "deleted_at"    TIMESTAMPTZ,
+
+    PRIMARY KEY ("id"),
+
+    CONSTRAINT "fk_reviews_user"
+        FOREIGN KEY ("user_id")
+        REFERENCES "public"."users"("id")
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT "fk_reviews_business"
+        FOREIGN KEY ("business_id")
+        REFERENCES "public"."business_details"("id")
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT "chk_rating_range"
+        CHECK (rating >= 1 AND rating <= 5),
+
+    CONSTRAINT "uq_user_business_review" UNIQUE ("user_id", "business_id")
+);
+
+CREATE INDEX "idx_reviews_deleted_at" ON "public"."reviews" ("deleted_at");
+
+CREATE TABLE IF NOT EXISTS "public"."payments" (
+    "id" VARCHAR(16) NOT NULL,
+    "booking_id" VARCHAR(16) NOT NULL,
+    "user_id" VARCHAR(16) NOT NULL,
+    "pidx" VARCHAR(255) UNIQUE NOT NULL,
+    "transaction_id" VARCHAR(255),
+    "amount_paisa" BIGINT NOT NULL,
+    "payment_gateway" VARCHAR(50) NOT NULL DEFAULT 'KHALTI',
+    "payment_status" VARCHAR(50) NOT NULL DEFAULT 'INITIATED', -- INITIATED, COMPLETED, FAILED, CANCELED
+    "payment_url" TEXT,
+    "created_at" TIMESTAMPTZ DEFAULT NOW(),
+    "updated_at" TIMESTAMPTZ DEFAULT NOW(),
+    "deleted_at" TIMESTAMPTZ,
+    PRIMARY KEY ("id"),
+
+    CONSTRAINT "fk_payment_booking"
+        FOREIGN KEY ("booking_id")
+        REFERENCES "booking"("id")
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT "fk_payment_user"
+        FOREIGN KEY ("user_id")
+        REFERENCES "users"("id")
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "idx_payments_pidx" ON "public"."payments" ("pidx");
+CREATE INDEX IF NOT EXISTS "idx_payments_booking_id" ON "public"."payments" ("booking_id");

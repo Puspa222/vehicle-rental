@@ -9,6 +9,7 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type VehicleRepository struct {
@@ -131,11 +132,12 @@ func (r *VehicleRepository) UpdateVehicle(
 	vehicle *models.Vehicle,
 ) (*models.Vehicle, error) {
 
+	r.logger.Infoln("available number = ", vehicle.AvailableNumber)
 	if err := r.db.WithContext(ctx).
 		Model(&models.Vehicle{}).
 		Where("id = ?", vehicle.ID).
-		Updates(vehicle).
-		Error; err != nil {
+		Select("*").
+		Updates(vehicle).Error; err != nil {
 		r.logger.Error("[vehicle] error: UpdateVehicle::", err)
 		return nil, common.HandleDBError(err, domainerror.ErrVehicle)
 	}
@@ -149,4 +151,23 @@ func (r *VehicleRepository) UpdateVehicle(
 	}
 
 	return vehicle, nil
+}
+
+// GetVehicleByIDForUpdate fetches a vehicle row with a FOR UPDATE lock to prevent concurrent modifications.
+func (r *VehicleRepository) GetVehicleByIDForUpdate(
+	ctx context.Context,
+	id string,
+) (*models.Vehicle, error) {
+	var vehicle models.Vehicle
+	if err := r.db.
+		WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Preload("Business").
+		Preload("Business.Owner").
+		Where("id = ?", id).
+		First(&vehicle).Error; err != nil {
+		r.logger.Error("[vehicle] error: GetVehicleByIDForUpdate::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrVehicle)
+	}
+	return &vehicle, nil
 }

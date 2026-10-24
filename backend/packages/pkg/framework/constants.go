@@ -27,9 +27,10 @@ const (
 )
 
 const (
-	KYCStatusPending  = "PENDING"
-	KYCStatusApproved = "APPROVED"
-	KYCStatusRejected = "REJECTED"
+	KYCStatusPending     = "PENDING"
+	KYCStatusApproved    = "APPROVED"
+	KYCStatusRejected    = "REJECTED"
+	KYCStatusReSubmitted = "RESUBMITTED"
 )
 
 const (
@@ -37,3 +38,21 @@ const (
 	RateLimitRemainingHeader = "x-ratelimit-remaining"
 	RateLimitResetHeader     = "x-ratelimit-reset"
 )
+
+const (
+	BookingStatusPending   = "PENDING"
+	BookingStatusBooked    = "BOOKED"
+	BookingStatusCompleted = "COMPLETED"
+	BookingStatusCancelled = "CANCELED"
+	BookingStatusPickedUp  = "PICKED_UP"
+)
+
+const (
+	PaymentStatusInitiated = "INITIATED"
+	PaymentStatusUnpaid    = "UNPAID"
+	PaymentStatusPaid      = "PAID"
+	PaymentStatusCompleted = "COMPLETED"
+	PaymentStatusFailed    = "FAILED"
+)
+
+

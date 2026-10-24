@@ -28,6 +28,9 @@ build:
 run:
 	./bin/$(APP_NAME)
 
+seed:
+	go run ./cmd/seeder
+
 # Apply migrations (LOCAL DB)
 migrate-apply:
 	atlas migrate apply \

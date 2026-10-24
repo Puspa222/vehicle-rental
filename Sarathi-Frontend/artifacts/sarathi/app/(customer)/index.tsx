@@ -20,7 +20,7 @@ import { api } from '@/lib/api';
 import VehicleCard from '@/components/VehicleCard';
 import type { Vehicle } from '@/lib/types';
 
-const VEHICLE_CATEGORIES = ['All', 'Car', 'Motorcycle', 'Van', 'Bus', 'Bicycle'];
+const VEHICLE_CATEGORIES = ['All', 'Car', 'Motorcycle', 'Bicycle', 'Scooter'];
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
@@ -34,7 +34,7 @@ export default function CustomerHomeScreen() {
   const [category, setCategory] = useState('All');
   const [refreshing, setRefreshing] = useState(false);
 
-  const params: Record<string, string> = {};
+  const params: Record<string, string> = {page :"1", limit: "20"};
   if (category !== 'All') params['type'] = category;
 
   const { data, isLoading, refetch } = useQuery({
@@ -56,7 +56,7 @@ export default function CustomerHomeScreen() {
       onPress={() =>
         item.business_id
           ? router.push({
-              pathname: '/(customer)/rental/[id]',
+              pathname: '/(subpage)/rental/[id]',
               params: { id: item.business_id },
             })
           : null

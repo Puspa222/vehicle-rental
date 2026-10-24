@@ -20,9 +20,15 @@ type BusinessDetail struct {
 	PANNumber          string `json:"pan_number" gorm:"type:varchar(50);not null"`
 	RegistrationNumber string `json:"registration_number" gorm:"type:varchar(100);not null"`
 
+	PANPhoto          string `json:"pan_photo" gorm:"type:text"`
+	RegistrationPhoto string `json:"registration_photo" gorm:"type:text"`
+
 	DetailsCompleted bool `json:"details_completed" gorm:"type:boolean;default:false;not null"`
 
 	KYCStatus string `json:"kyc_status" gorm:"type:varchar(20);default:'PENDING';not null"`
+
+	AverageRating float64 `json:"average_rating" gorm:"type:numeric(3,2);default:0.00;not null"`
+	TotalReviews  int     `json:"total_reviews" gorm:"type:integer;default:0;not null"`
 
 	Owner    BusinessOwnerDetail `json:"owner,omitempty" gorm:"foreignKey:OwnerID;references:ID"`
 	Vehicles []Vehicle           `json:"vehicles,omitempty" gorm:"foreignKey:BusinessID;references:ID"`
@@ -49,14 +55,21 @@ func (b *BusinessDetail) BeforeCreate(tx *gorm.DB) error {
 type FilterBusinessDetail struct {
 	common.SortOrder
 	common.Pagination
-	ID               string `query:"id"`
-	OwnerID          string `query:"owner_id"`
-	BusinessName     string `query:"business_name"`
-	Province         string `query:"province"`
-	District         string `query:"district"`
-	LocalBody        string `query:"local_body"`
-	KYCStatus        string `query:"kyc_status"`
-	DetailsCompleted *bool  `query:"details_completed"`
+	ID               string  `query:"id"`
+	OwnerID          string  `query:"owner_id"`
+	BusinessName     string  `query:"business_name"`
+	Province         string  `query:"province"`
+	District         string  `query:"district"`
+	LocalBody        string  `query:"local_body"`
+	KYCStatus        string  `query:"kyc_status"`
+	DetailsCompleted *bool   `query:"details_completed"`
+	Latitude         float64 `query:"latitude"`
+	Longitude        float64 `query:"longitude"`
+	RadiusKm         float64 `query:"radius_km"`
+}
+
+func (f FilterBusinessDetail) HasNearby() bool {
+	return f.Latitude != 0 && f.Longitude != 0
 }
 
 func (f FilterBusinessDetail) GetOrderBy() string {
@@ -98,13 +111,14 @@ func (f FilterBusinessDetail) GetQuery(query *gorm.DB) (*gorm.DB, error) {
 		query = query.Where("business_details.details_completed = ?", *f.DetailsCompleted)
 	}
 
-	// Join address table only when address filters are used.
+	// Join address table when address or nearby filters are used.
 	if strings.TrimSpace(f.Province) != "" ||
 		strings.TrimSpace(f.District) != "" ||
-		strings.TrimSpace(f.LocalBody) != "" {
+		strings.TrimSpace(f.LocalBody) != "" ||
+		f.HasNearby() {
 
 		query = query.Joins(
-			"LEFT JOIN business_address ON business_address.business_detail_id = business_details.id",
+			"LEFT JOIN business_address ON business_address.business_detail_id = business_details.id AND business_address.deleted_at IS NULL",
 		)
 
 		if strings.TrimSpace(f.Province) != "" {
@@ -129,5 +143,28 @@ func (f FilterBusinessDetail) GetQuery(query *gorm.DB) (*gorm.DB, error) {
 		}
 	}
 
+	if f.HasNearby() {
+		query = query.Where("NOT (business_address.latitude = 0 AND business_address.longitude = 0)")
+		if f.RadiusKm > 0 {
+			query = query.Where(
+				haversineSQL+" <= ?",
+				f.Latitude,
+				f.Longitude,
+				f.Latitude,
+				f.RadiusKm,
+			)
+		}
+	}
+
 	return query, nil
+}
+
+const haversineSQL = `(6371 * acos(LEAST(1.0, GREATEST(-1.0,
+	cos(radians(?)) * cos(radians(business_address.latitude)) *
+	cos(radians(business_address.longitude) - radians(?)) +
+	sin(radians(?)) * sin(radians(business_address.latitude))
+))))`
+
+func (f FilterBusinessDetail) DistanceOrderExpr() (string, []interface{}) {
+	return haversineSQL + " ASC", []interface{}{f.Latitude, f.Longitude, f.Latitude}
 }

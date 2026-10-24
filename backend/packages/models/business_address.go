@@ -9,12 +9,13 @@ import (
 type BusinessAddress struct {
 	postgres.ModelBaseWithStringID
 
-	Province  string `json:"province" gorm:"type:varchar(100)"`
-	District  string `json:"district" gorm:"type:varchar(100)"`
-	LocalBody string `json:"local_body" gorm:"type:varchar(100)"`
-	WardNo    string `json:"ward_no" gorm:"type:varchar(15)"`
-	Tole      string `json:"tole" gorm:"type:varchar(100)"`
-	ZipCode   string `json:"zip_code" gorm:"type:varchar(30)"`
+	Province    string `json:"province" gorm:"type:varchar(100)"`
+	District    string `json:"district" gorm:"type:varchar(100)"`
+	LocalBody   string `json:"local_body" gorm:"type:varchar(100)"`
+	WardNo      string `json:"ward_no" gorm:"type:varchar(15)"`
+	Tole        string `json:"tole" gorm:"type:varchar(100)"`
+	ZipCode     string `json:"zip_code" gorm:"type:varchar(30)"`
+	LocationURL string `json:"location_url" gorm:"type:text"`
 
 	Latitude  float64 `json:"latitude" gorm:"type:decimal(10,8);not null"`
 	Longitude float64 `json:"longitude" gorm:"type:decimal(11,8);not null"`

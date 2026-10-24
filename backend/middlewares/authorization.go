@@ -21,6 +21,17 @@ func NewAuthorizationMiddleware(
 	}
 }
 
+var ResourceMap = map[string]string{
+	"bk_99x": "booking",
+	"vh_88y": "vehicle",
+	"bd_77z": "business_details",
+	"bo_66a": "business_owner_details",
+	"rv_55b": "review",
+	"us_44c": "user",
+	"as_33d": "ai_summary",
+	"lc_22e": "location",
+}
+
 var methodToActionMap = map[string]string{
 	"GET":    "read",
 	"POST":   "write",
@@ -40,16 +51,24 @@ func (a *AuthorizationMiddleware) HandleAuthorization() AuthorizationMiddlewareR
 			_, _ = ctx.BodyWriter().Write([]byte(`{"success": false, "message": "Unsupported HTTP method"}`))
 			return
 		}
-		resource := ctx.Header(common.ResourceIDHeader)
-		if resource == "" {
+		obfuscatedResource := ctx.Header(common.ResourceIDHeader)
+		if obfuscatedResource == "" {
 			ctx.SetStatus(http.StatusBadRequest)
 			_, _ = ctx.BodyWriter().Write([]byte(`{"success": false, "message": "Missing resource header"}`))
 			return
 		}
+
+		internalResource, ok := ResourceMap[obfuscatedResource]
+		if !ok {
+			ctx.SetStatus(http.StatusBadRequest)
+			_, _ = ctx.BodyWriter().Write([]byte(`{"success": false, "message": "Invalid resource header"}`))
+			return
+		}
+
 		role := common.GetUserRoleFromContext(ctx.Context())
 		if !a.service.HasPermission(
 			role,
-			resource,
+			internalResource,
 			action,
 		) {
 			ctx.SetStatus(http.StatusForbidden)

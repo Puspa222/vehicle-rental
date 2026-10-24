@@ -10,6 +10,8 @@ var (
 	ErrInvalidBusinessDetailID     = errorz.ErrBadRequest.Wrap("invalid business detail id")
 	ErrBusinessDetailAlreadyExists = errorz.ErrAlreadyExists.Wrap("business detail already exists")
 	ErrBusinessDetailIncomplete    = errorz.ErrBadRequest.Wrap("business detail is incomplete")
+	ErrKYCAlreadyApproved          = errorz.ErrBadRequest.Wrap("KYC has already been approved")
+	ErrKYCInPending                = errorz.ErrBadRequest.Wrap("KYC is in pending status")
 )
 
 var ErrBusinessDetail = map[error]bool{

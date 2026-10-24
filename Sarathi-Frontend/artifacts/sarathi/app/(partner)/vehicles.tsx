@@ -29,7 +29,7 @@ export default function VehiclesScreen() {
 
   const { data: business } = useQuery({
     queryKey: ['business-me'],
-    queryFn: () => api.business.getMe(),
+    queryFn: () => api.whoAmI.getMe(),
     retry: 1,
   });
 
@@ -54,10 +54,29 @@ export default function VehiclesScreen() {
   const vehicles = vehiclesData?.items ?? [];
 
   const renderItem = ({ item }: { item: Vehicle }) => (
-    <VehicleCard vehicle={item} />
+    <View style={styles.vehicleItem}>
+      <VehicleCard vehicle={item} />
+      <View style={[styles.actionRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => router.push({ pathname: '/(partner)/vehicle-edit', params: { vehicleId: item.id } })}
+        >
+          <Ionicons name="create-outline" size={15} color={colors.primary} />
+          <Text style={[styles.actionText, { color: colors.primary }]}>Edit</Text>
+        </TouchableOpacity>
+        <View style={[styles.actionDivider, { backgroundColor: colors.border }]} />
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => router.push({ pathname: '/(partner)/vehicle-availability', params: { vehicleId: item.id } })}
+        >
+          <Ionicons name="swap-vertical-outline" size={15} color={'#E8A020'} />
+          <Text style={[styles.actionText, { color: '#E8A020' }]}>Availability</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 
-  const isApproved = business?.kyc_status === 'APPROVED';
+  const isApproved = business?.business_details?.kyc_status === 'APPROVED';
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -141,4 +160,24 @@ const styles = StyleSheet.create({
   gatedBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
   gatedTitle: { fontSize: 18, fontFamily: 'Inter_600SemiBold' },
   gatedDesc: { fontSize: 14, fontFamily: 'Inter_400Regular', textAlign: 'center' },
+  vehicleItem: { marginBottom: 12 },
+  actionRow: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderBottomLeftRadius: 14,
+    borderBottomRightRadius: 14,
+    overflow: 'hidden',
+    marginTop: -14,
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+  },
+  actionDivider: { width: StyleSheet.hairlineWidth },
+  actionText: { fontSize: 13, fontFamily: 'Inter_500Medium' },
 });

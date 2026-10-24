@@ -4,10 +4,14 @@ WORKDIR /app
 
 COPY requirements.txt .
 
-RUN pip install -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip
 
-# Copy everything in ai_services into /app
+RUN pip install --no-cache-dir \
+    torch torchvision \
+    --index-url https://download.pytorch.org/whl/cpu
+
+RUN pip install --no-cache-dir -r requirements.txt
+
 COPY . .
 
-# Run uvicorn pointing to the app directory module
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

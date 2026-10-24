@@ -93,10 +93,23 @@ func RegisterRoute(
 			Method:      http.MethodGet,
 			Path:        "/business-details",
 			Summary:     "Filter Business Details",
-			Description: "Returns paginated business details.",
+			Description: "Returns paginated business details. Pass latitude and longitude to sort by nearest shops; optional radius_km filters by distance.",
 			Tags:        tags,
 			Middlewares: protectedMiddlewares,
 		},
 		r.controller.HandleFilterBusinessDetail,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "update-kyc-status",
+			Method:      http.MethodPatch,
+			Path:        "/business-details/kyc/{id}",
+			Summary:     "Update KYC Status",
+			Tags:        tags,
+			Middlewares: protectedMiddlewares,
+		},
+		r.controller.HandleUpdateBusinessDetailKYCStatus,
 	)
 }

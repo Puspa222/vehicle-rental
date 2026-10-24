@@ -34,7 +34,7 @@ export default function ExploreScreen() {
   const [pricingFilter, setPricingFilter] = useState('');
   const [activePicker, setActivePicker] = useState<'type' | 'fuel' | 'pricing' | null>(null);
 
-  const params: Record<string, string> = {};
+  const params: Record<string, string> = {page: '1', limit: '20'};
   if (typeFilter) params['type'] = typeFilter;
   if (fuelFilter) params['fuel_type'] = fuelFilter;
   if (pricingFilter) params['pricing_type'] = pricingFilter;
@@ -64,7 +64,7 @@ export default function ExploreScreen() {
       vehicle={item}
       onPress={() =>
         item.business_id
-          ? router.push({ pathname: '/(customer)/rental/[id]', params: { id: item.business_id } })
+          ? router.push({ pathname: '/(subpage)/rental/[id]', params: { id: item.business_id } })
           : null
       }
     />

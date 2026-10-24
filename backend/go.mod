@@ -1,6 +1,6 @@
 module github.com/Puspa222/vehicle-rental/backend
 
-go 1.25.0
+go 1.26.0
 
 require (
 	github.com/cloudinary/cloudinary-go/v2 v2.16.0
@@ -17,6 +17,7 @@ require (
 	go.uber.org/fx v1.24.0
 	go.uber.org/zap v1.26.0
 	golang.org/x/crypto v0.51.0
+	golang.org/x/time v0.16.0
 	gorm.io/datatypes v1.2.7
 	gorm.io/driver/postgres v1.6.0
 	gorm.io/gorm v1.31.1

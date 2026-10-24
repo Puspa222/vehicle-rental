@@ -1,74 +1,80 @@
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { BusinessOwner, UserItem, DashboardStats } from '../types';
+import { request, RESOURCE } from '../lib/apiClient';
+import { useAuthStore } from '../stores/authStore';
 
 export function useAdminData() {
-  const [businesses, setBusinesses] = useState<BusinessOwner[]>([]);
-  const [users, setUsers] = useState<UserItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { isAuthenticated } = useAuthStore();
 
-  const fetchDynamicData = async () => {
-    try {
-      // Typically the API is running on localhost:8000
-      const [usersRes, bizOwnersRes] = await Promise.all([
-        fetch('http://localhost:8000/users').then(res => res.json()),
-        fetch('http://localhost:8000/business-owners/details').then(res => res.json())
+  const query = useQuery({
+    queryKey: ['adminData'],
+    queryFn: async () => {
+      const [usersRes, bizOwnersRes, bizDetailsRes] = await Promise.all([
+        request<any>('GET', '/users', { resourceId: RESOURCE.USER }),
+        request<any>('GET', '/business-owners/details', { resourceId: RESOURCE.OWNER }),
+        request<any>('GET', '/business-details?page=1&limit=1000', { resourceId: RESOURCE.BUSINESS }),
       ]);
 
-      const backendUsers = usersRes?.body || [];
-      const backendBizOwners = bizOwnersRes?.body || [];
+      const backendUsers = Array.isArray(usersRes) ? usersRes : (usersRes?.body || []);
+      const backendBizOwners = Array.isArray(bizOwnersRes) ? bizOwnersRes : (bizOwnersRes?.body || []);
+      const backendBizDetails: any[] = bizDetailsRes?.items || bizDetailsRes?.body?.items || [];
 
-      // Map backend Users to Frontend UserItem
       const mappedUsers: UserItem[] = backendUsers.map((u: any) => ({
         id: u.id,
         name: u.full_name,
         email: u.email,
         role: u.role === 'BUSINESS_OWNER' ? 'Business Owner' : (u.role === 'ADMIN' ? 'Admin' : 'Customer'),
         status: u.is_verified ? 'Active' : 'Suspended',
-        totalRentals: 0, // Mocked since rentals API is absent
+        totalRentals: 0,
         dateJoined: new Date(u.created_at).toLocaleDateString()
       }));
 
-      // Map backend BizOwners to Frontend BusinessOwner
       const mappedBusinesses: BusinessOwner[] = backendBizOwners.map((bo: any) => {
-        // Find corresponding user
-        const u = backendUsers.find((x: any) => x.id === bo.user_id) || {};
+        const u = backendUsers.find((x: any) => x.id === bo.user_id) || {} as any;
+        const bd = backendBizDetails.find((x: any) => x.owner_id === bo.id);
+
+        const location = bd?.address
+          ? [bd.address.tole, bd.address.local_body, bd.address.district].filter(Boolean).join(', ')
+          : (bo.address || 'Unknown');
+
         return {
           id: bo.id,
+          businessDetailId: bd?.id || '',
           name: `${bo.first_name} ${bo.last_name}`,
           firstName: bo.first_name,
           middleName: bo.middle_name,
           lastName: bo.last_name,
-          businessName: 'Pending Business Info', // Fallback, no details endpoint yet
+          businessName: bd?.business_name || 'Pending Business Info',
           email: u.email || 'unknown@example.com',
-          phone: bo.contact_number_1 || '',
-          contactNumber2: bo.contact_number_2,
-          registrationNumber: 'N/A', // Mocked, no business_details endpoint yet
-          panNumber: 'N/A',
+          phone: bo.contact_number1 || '',
+          contactNumber2: bo.contact_number2,
+          registrationNumber: bd?.registration_number || 'N/A',
+          panNumber: bd?.pan_number || 'N/A',
+          panPhoto: bd?.pan_photo || '',
+          registrationPhoto: bd?.registration_photo || '',
           address: bo.address || 'Unknown',
           citizenshipFront: bo.citizenship_front,
           citizenshipBack: bo.citizenship_back,
-          businessPhoto: '',
-          status: 'Pending', // default
-          kycStatus: 'PENDING',
+          businessPhoto: bd?.business_photo || '',
+          status: (bd?.kyc_status === 'APPROVED' ? 'Approved' : bd?.kyc_status === 'REJECTED' ? 'Rejected' : 'Pending') as 'Pending' | 'Approved' | 'Rejected',
+          kycStatus: bd?.kyc_status || 'PENDING',
           dateRegistered: new Date(bo.created_at).toLocaleDateString(),
           fleetSize: 0,
-          documentName: 'No Docs',
-          location: bo.address || 'Unknown'
+          documentName: 'Documents',
+          location
         };
       });
 
-      setUsers(mappedUsers);
-      setBusinesses(mappedBusinesses);
-    } catch (err) {
-      console.error("Failed to fetch admin data dynamically from backend:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return {
+        users: mappedUsers,
+        businesses: mappedBusinesses,
+      };
+    },
+    enabled: isAuthenticated,
+  });
 
-  useEffect(() => {
-    fetchDynamicData();
-  }, []);
+  const users = query.data?.users || [];
+  const businesses = query.data?.businesses || [];
 
   const stats: DashboardStats = {
     totalUsers: users.length,
@@ -80,35 +86,12 @@ export function useAdminData() {
 
   const pendingBusinesses = businesses.filter(b => b.status === 'Pending');
 
-  const approveBusiness = (id: string) => {
-    setBusinesses(prev =>
-      prev.map(biz => (biz.id === id ? { ...biz, status: 'Approved' as const } : biz))
-    );
-  };
-
-  const rejectBusiness = (id: string) => {
-    setBusinesses(prev =>
-      prev.map(biz => (biz.id === id ? { ...biz, status: 'Rejected' as const } : biz))
-    );
-  };
-
-  const toggleUserStatus = (id: string) => {
-    setUsers(prev =>
-      prev.map(user =>
-        user.id === id
-          ? { ...user, status: user.status === 'Active' ? 'Suspended' as const : 'Active' as const }
-          : user
-      )
-    );
-  };
-
   return {
     businesses,
     users,
     stats,
     pendingBusinesses,
-    approveBusiness,
-    rejectBusiness,
-    toggleUserStatus,
+    loading: query.isLoading,
+    refetch: query.refetch,
   };
 }

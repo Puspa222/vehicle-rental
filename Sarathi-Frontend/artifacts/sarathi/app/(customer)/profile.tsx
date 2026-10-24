@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -31,24 +30,15 @@ export default function CustomerProfileScreen() {
     .toUpperCase()
     .slice(0, 2);
 
-  async function handleLogout() {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: async () => {
-          try { await api.auth.logout(); } catch {}
-          await logout();
-          router.replace('/(auth)/welcome');
-        },
-      },
-    ]);
-  }
+async function handleLogout() {
+  await logout();
+  router.replace('/(auth)/welcome');
+}
+
 
   const menuItems = [
     { icon: 'heart-outline' as const, label: 'Saved Vehicles', onPress: () => {} },
-    { icon: 'time-outline' as const, label: 'Booking History', onPress: () => {} },
+    { icon: 'time-outline' as const, label: 'Booking History', onPress: () => {router.push('/(customer)/customer_bookings')} },
     { icon: 'help-circle-outline' as const, label: 'Help & Support', onPress: () => {} },
     { icon: 'information-circle-outline' as const, label: 'About Sarathi', onPress: () => {} },
   ];

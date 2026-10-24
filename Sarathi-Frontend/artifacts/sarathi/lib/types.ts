@@ -2,7 +2,7 @@ export interface User {
   id: string;
   email: string;
   full_name: string;
-  role: 'BUSINESS_OWNER' | 'CUSTOMER';
+  role: string;
   is_verified: boolean;
   created_at: string;
   updated_at: string;
@@ -11,6 +11,8 @@ export interface User {
 export interface LoginResponse extends User {
   access_token: string;
 }
+
+
 
 export interface Address {
   id?: string;
@@ -34,6 +36,17 @@ export interface BusinessDetail {
   address: Address;
   details_completed: boolean;
   kyc_status: string;
+}
+
+export interface Me{
+  business_details?: BusinessDetail;
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  is_verified: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface BusinessOwnerDetail {
@@ -105,6 +118,140 @@ export interface PaginatedVehicles {
   has_next: boolean;
 }
 
-export const VEHICLE_TYPES = ['Car', 'Motorcycle', 'Van', 'Bus', 'Truck', 'Bicycle', 'Scooter', 'Jeep'];
+export const VEHICLE_TYPES = ['Car', 'Motorcycle','Bicycle', 'Scooter', 'Jeep'];
 export const FUEL_TYPES = ['Petrol', 'Diesel', 'Electric', 'Hybrid', 'CNG'];
 export const PRICING_TYPES = ['Hourly', 'Daily', 'Weekly', 'Monthly'];
+
+
+// ── Bookings ────────────────────────────────────────────────────────────────
+
+export type BookingStatus = 'BOOKED' | 'PICKED_UP' | 'COMPLETED' | 'CANCELED';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUNDED';
+
+export interface BookingBusiness {
+  id: string;
+  business_name: string;
+  business_photo: string;
+}
+
+export interface BookingUser {
+  id: string;
+  full_name: string;
+  email: string;
+}
+
+export interface Booking {
+  id: string;
+  vehicle_id: string;
+  business_id: string;
+  user_id: string;
+  booked_vehicle_quantity: number;
+  booking_status: BookingStatus;
+  payment_status: PaymentStatus;
+  pick_up_date: string;      // ISO date-time
+  return_date: string;       // ISO date-time
+  rental_duration: number;
+  price_per_unit: number;
+  pricing_type: string;
+  total_cost: number;
+  remarks: string;
+  created_at: string;
+  updated_at: string;
+  business?: BookingBusiness;
+  user?: BookingUser;
+}
+
+export interface BookingCreateDTO {
+  vehicle_id: string;
+  booked_vehicle_quantity: number;
+  pick_up_date: string;
+  return_date: string;
+  rental_duration: number;
+  price_per_unit?: number;
+  pricing_type?: string;
+  total_cost?: number;
+  remarks: string;
+}
+
+export interface BookingCreateResponseDTO {
+  booking: Booking;
+  pidx: string;
+  payment_url: string;
+}
+
+export interface PaymentVerifyDTO {
+  pidx: string;
+}
+
+export interface PaymentVerifyResponseDTO {
+  message: string;
+  payment_status: string;
+  booking_status: string;
+  booking: Booking;
+}
+
+export interface PaginatedBookings {
+  items: Booking[] | null;
+  total: number;
+  has_next: boolean;
+  has_before: boolean;
+  next_cursor?: string;
+  before_cursor?: string;
+  unread_count: number;
+  total_positive?: number;
+  total_negative?: number;
+}
+
+export interface BookingCount{
+  total: number;
+  booked: number;
+  completed: number;
+  picked_up: number;
+  cancelled: number;
+}
+
+export interface PaginatedBusinessDetails {
+  total: number;
+  items: BusinessDetail[] | null;
+  has_next: boolean;
+  has_before: boolean;
+  next_cursor?: string;
+  before_cursor?: string;
+  unread_count: number;
+}
+
+// ── Reviews & Ratings ─────────────────────────────────────────────────────
+
+export interface MyReview {
+  id: string;
+  rating: number;
+  review: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BusinessReview {
+  id: string;
+  rating: number;
+  review: string | null;
+  user_name?: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface BusinessReviewsResponseDTO {
+  average_rating: number;
+  my_review: MyReview | null;
+  reviews: BusinessReview[] | null;
+  total_reviews: number;
+}
+
+export interface CreateReviewDTO {
+  rating: number;
+  review?: string | null;
+}
+
+export interface UpdateReviewDTO {
+  rating: number;
+  review?: string | null;
+}

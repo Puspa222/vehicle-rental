@@ -29,12 +29,17 @@ type Env struct {
 	CloudinaryURL      string `konf:"CLOUDINARY_URL"`
 
 	ValKeyURL string `konf:"VAL_KEY_URL"`
+
+	ReturnURL       string `konf:"RETURN_URL"`
+	KhaltiSecretKey string `konf:"KHALTI_SECRET_KEY"`
+	KhaltiBaseURL   string `konf:"KHALTI_BASE_URL"`
 }
 
 var globalEnv = Env{
 	LogLevel:   "info",
 	DBPort:     "5432",
 	DBTimeZone: "UTC",
+	ReturnURL:  "http://localhost:3000/customer/payment/verify",
 }
 
 func GetEnv() Env {

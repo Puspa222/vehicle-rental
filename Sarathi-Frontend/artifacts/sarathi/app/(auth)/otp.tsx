@@ -5,12 +5,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   TextInput,
-  Alert,
   Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useDialog } from '@/context/DialogContext';
 import { useColors } from '@/hooks/useColors';
 import { api } from '@/lib/api';
 import Button from '@/components/Button';
@@ -22,6 +22,7 @@ export default function OtpScreen() {
   const { email } = useLocalSearchParams<{ email: string }>();
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const dialog = useDialog();
 
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
@@ -33,7 +34,7 @@ export default function OtpScreen() {
 
   async function handleVerify() {
     if (otp.length !== OTP_LENGTH) {
-      Alert.alert('Invalid OTP', 'Please enter the complete 6-digit code');
+      dialog.alert('Invalid OTP', 'Please enter the complete 6-digit code');
       return;
     }
     setLoading(true);
@@ -42,7 +43,7 @@ export default function OtpScreen() {
       router.push({ pathname: '/(auth)/create-account', params: { email, otp } });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Verification failed';
-      Alert.alert('Error', msg);
+      dialog.alert('Error', msg);
     } finally {
       setLoading(false);
     }
@@ -53,11 +54,11 @@ export default function OtpScreen() {
     setResending(true);
     try {
       await api.auth.initSignup(email);
-      Alert.alert('Sent', 'A new OTP has been sent to your email');
+      dialog.alert('Sent', 'A new OTP has been sent to your email');
       setOtp('');
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Failed to resend OTP';
-      Alert.alert('Error', msg);
+      dialog.alert('Error', msg);
     } finally {
       setResending(false);
     }

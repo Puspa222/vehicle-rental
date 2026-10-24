@@ -7,23 +7,30 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/repository"
+	"github.com/Puspa222/vehicle-rental/backend/service/notification"
 )
 
 type Service struct {
-	repo              *repository.BusinessDetailRepository
-	logger            framework.Logger
-	businessOwnerRepo *repository.BusinessOwnerDetailRepository
+	repo                *repository.BusinessDetailRepository
+	logger              framework.Logger
+	businessOwnerRepo   *repository.BusinessOwnerDetailRepository
+	notificationService *notification.Service
+	env                 *framework.Env
 }
 
 func NewService(
 	repo *repository.BusinessDetailRepository,
 	logger framework.Logger,
 	businessOwnerRepo *repository.BusinessOwnerDetailRepository,
+	notificationService *notification.Service,
+	env *framework.Env,
 ) *Service {
 	return &Service{
 		repo,
 		logger,
 		businessOwnerRepo,
+		notificationService,
+		env,
 	}
 }
 
@@ -44,6 +51,13 @@ func (s *Service) CreateBusinessDetail(
 		return nil, err
 	}
 	return createdDetail, nil
+}
+
+func (s *Service) FindBusinessDetailByUserID(
+	ctx context.Context,
+	userID string,
+) (*models.BusinessDetail, error) {
+	return s.repo.FindBusinessDetailByUserID(ctx, userID)
 }
 
 func (s *Service) FindBusinessDetailByOwnerID(
@@ -73,7 +87,21 @@ func (s *Service) FindBusinessDetailByID(
 func (s *Service) UpdateBusinessDetail(
 	ctx context.Context,
 	businessDetail *models.BusinessDetail,
+	previousKYCStatus string,
 ) (*models.BusinessDetail, error) {
+	if previousKYCStatus == framework.KYCStatusRejected {
+		businessDetail.KYCStatus = framework.KYCStatusReSubmitted
+		go func() {
+			if err := s.notificationService.SendRegistrationResubmittedToAdmin(
+				ctx,
+				s.env.OTP_Gmail,
+				businessDetail.BusinessName,
+				businessDetail.Owner.User.FullName,
+			); err != nil {
+				s.logger.Errorf("error sending registration resubmitted notification to owner: %v", err.Error())
+			}
+		}()
+	}
 	updatedDetail, err := s.repo.UpdateBusinessDetail(ctx, businessDetail)
 	if err != nil {
 		s.logger.Errorf("error updating business details: %v", err.Error())
@@ -91,6 +119,51 @@ func (s *Service) FilterBusinessDetail(
 		Page:  page,
 		Limit: limit,
 	}
+	role := common.GetUserRoleFromContext(ctx)
+	if role == framework.RoleCustomer {
+		filter.KYCStatus = framework.KYCStatusApproved
+	}
 
 	return s.repo.FilterBusinessDetail(ctx, pagination, filter)
+}
+
+func (s *Service) UpdateBusinessDetailKYCStatus(
+	ctx context.Context,
+	businessDetailID, status string,
+) error {
+	businessDetail, err := s.repo.FindBusinessDetailByID(ctx, businessDetailID)
+	if err != nil {
+		return err
+	}
+	businessDetail.KYCStatus = status
+	if _, err := s.repo.UpdateBusinessDetail(ctx, businessDetail); err != nil {
+		return err
+	}
+	switch status {
+	case framework.KYCStatusApproved:
+		go func() {
+			if err := s.notificationService.
+				SendRegistrationAcceptedToOwner(
+					ctx,
+					businessDetail.Owner.User.Email,
+					businessDetail.BusinessName,
+				); err != nil {
+				s.logger.Errorf("error sending registration accepted notification to owner: %v", err.Error())
+			}
+		}()
+	case framework.KYCStatusRejected:
+		go func() {
+			if err := s.notificationService.
+				SendRegistrationRejectedToOwner(
+					ctx,
+					businessDetail.Owner.User.Email,
+					businessDetail.BusinessName,
+				); err != nil {
+				s.logger.Errorf("error sending registration rejected notification to owner: %v", err.Error())
+			}
+		}()
+	}
+
+	return nil
+
 }

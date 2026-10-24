@@ -1,74 +1,36 @@
 services:
-  # =========================
-  # PostgreSQL Database
-  # =========================
-  postgres:
-    image: postgres:16
-    container_name: postgres_db
-    restart: always
 
-    environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
-      POSTGRES_DB: ${DB_NAME}
-
-    ports:
-      - "5434:5432"
-
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    security_opt:
-      - apparmor:unconfined
-
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER}" ]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-    networks:
-      - rental_network
-
-  # =========================
-  # AI Service
-  # =========================
   ai_service:
     build:
-      context: ./ai_services
+      context: .
       dockerfile: Dockerfile
 
     container_name: vendor_ai_service
-
-    depends_on:
-      postgres:
-        condition: service_healthy
+    restart: unless-stopped
 
     ports:
       - "8000:8000"
 
     volumes:
-      - ./ai_services:/app:Z
+      - .:/app
+
+    working_dir: /app
 
     security_opt:
       - apparmor:unconfined
 
     environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: ${DB_USER}
-      DB_PASS: ${DB_PASS}
-      DB_NAME: ${DB_NAME}
-      # URL of the Go backend — used by fetch_details and to save AI results
-      BACKEND_URL: ${BACKEND_URL:-http://host.docker.internal:8000}
-      # A long-lived admin JWT so the AI service can call protected endpoints
+      BACKEND_URL: ${BACKEND_URL:-http://go_api:8080}
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     networks:
       - rental_network
 
-volumes:
-  postgres_data:
-
 networks:
   rental_network:
-    driver: bridge
+    external: true
+    name: backend_rental_network

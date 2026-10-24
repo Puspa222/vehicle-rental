@@ -75,6 +75,7 @@ func (r *BusinessDetailRepository) FindBusinessDetailByOwnerID(
 	if err := r.db.
 		WithContext(ctx).
 		Preload("Address").
+		Preload("Owner.User").
 		Where("owner_id = ?", ownerID).
 		First(&detail).Error; err != nil {
 		r.logger.Error("[business_detail] error: FindBusinessDetailByOwnerID::", err)
@@ -90,6 +91,7 @@ func (r *BusinessDetailRepository) FindBusinessDetailByUserID(
 	var detail models.BusinessDetail
 	if err := r.db.
 		WithContext(ctx).
+		Preload("Owner").
 		Joins("JOIN business_owner_details bod ON business_details.owner_id = bod.id").
 		Where("bod.user_id = ?", userID).
 		First(&detail).Error; err != nil {
@@ -107,6 +109,7 @@ func (r *BusinessDetailRepository) FindBusinessDetailByID(
 	if err := r.db.
 		WithContext(ctx).
 		Preload("Address").
+		Preload("Owner.User").
 		Where("id = ?", id).
 		First(&detail).Error; err != nil {
 		r.logger.Error("[business_detail] error: FindBusinessDetailByID::", err)
@@ -194,11 +197,17 @@ func (r *BusinessDetailRepository) FilterBusinessDetail(
 	}
 	sortOrder := fmt.Sprintf("%s %s", orderBy, ascDesc)
 
-	if err := query.
-		Where(query).
+	findQuery := query.Where(query).
 		Limit(pagination.Limit).
-		Offset(pagination.Page * pagination.Limit).
-		Order(sortOrder).
+		Offset(pagination.Page * pagination.Limit)
+	if filter.HasNearby() {
+		expr, args := filter.DistanceOrderExpr()
+		findQuery = findQuery.Order(gorm.Expr(expr, args...))
+	} else {
+		findQuery = findQuery.Order(sortOrder)
+	}
+
+	if err := findQuery.
 		Find(&businessDetails).
 		Offset(-1).
 		Limit(-1).
@@ -213,4 +222,25 @@ func (r *BusinessDetailRepository) FilterBusinessDetail(
 		Items:   businessDetails,
 		HasNext: (int(total) - pagination.Limit*(pagination.Page+1)) > 0,
 	}, nil
+}
+
+func (r *BusinessDetailRepository) UpdateRating(
+	ctx context.Context,
+	businessID string,
+	averageRating float64,
+	totalReviews int64,
+) error {
+	if err := r.db.
+		WithContext(ctx).
+		Model(&models.BusinessDetail{}).
+		Where("id = ?", businessID).
+		Updates(map[string]interface{}{
+			"average_rating": averageRating,
+			"total_reviews":  totalReviews,
+		}).
+		Error; err != nil {
+		r.logger.Error("[business_detail] error: UpdateRating::", err.Error())
+		return common.HandleDBError(err, domainerror.ErrBusinessDetail)
+	}
+	return nil
 }

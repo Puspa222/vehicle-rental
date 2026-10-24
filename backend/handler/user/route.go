@@ -58,6 +58,18 @@ func RegisterRoute(
 	huma.Register(
 		r.humaRouter.API,
 		huma.Operation{
+			OperationID: "admin-login",
+			Method:      http.MethodPost,
+			Path:        "/admin-login",
+			Summary:     "Admin Login",
+			Tags:        []string{"Authentication"},
+		},
+		r.controller.HandleAdminLogin,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
 			OperationID: "logout",
 			Method:      http.MethodPost,
 			Path:        "/logout",
@@ -66,6 +78,18 @@ func RegisterRoute(
 			Middlewares: commonUsedMiddlewares,
 		},
 		r.controller.HandleLogout,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "refresh-token",
+			Method:      http.MethodPost,
+			Path:        "/refresh-token",
+			Summary:     "Refresh Token",
+			Tags:        []string{"Authentication"},
+		},
+		r.controller.HandleRefreshAccessToken,
 	)
 
 	huma.Register(
@@ -114,5 +138,18 @@ func RegisterRoute(
 			Tags:        []string{"Authentication"},
 		},
 		r.controller.HandleRefreshAccessToken,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
+			OperationID: "who-am-i",
+			Method:      http.MethodGet,
+			Path:        "/who-am-i",
+			Summary:     "Who Am I",
+			Tags:        []string{"User"},
+			Middlewares: commonUsedMiddlewares,
+		},
+		r.controller.HandleWhoAmI,
 	)
 }

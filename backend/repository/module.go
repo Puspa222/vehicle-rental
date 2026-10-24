@@ -9,10 +9,12 @@ var Module = fx.Module(
 		NewAuthorizationRepository,
 		NewBusinessOwnerDetailRepository,
 		NewBusinessDetailRepository,
+		NewBookingRepository,
 		NewLocationRepository,
 		NewUserRepository,
 		NewVehicleRepository,
 		NewAISummaryRepository,
+		NewPaymentRepository,
+		NewReviewRepository,
 	),
 )
-

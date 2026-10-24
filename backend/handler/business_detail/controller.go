@@ -9,23 +9,30 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_detail"
 	"github.com/Puspa222/vehicle-rental/backend/service/business_owner_detail"
+	"github.com/Puspa222/vehicle-rental/backend/service/notification"
 )
 
 type Controller struct {
 	logger               framework.Logger
 	service              *business_detail.Service
 	businessOwnerService *business_owner_detail.Service
+	notificationService  *notification.Service
+	env                  *framework.Env
 }
 
 func NewController(
 	logger framework.Logger,
 	service *business_detail.Service,
 	businessOwnerService *business_owner_detail.Service,
+	notificationService *notification.Service,
+	env *framework.Env,
 ) *Controller {
 	return &Controller{
-		logger:               logger,
-		service:              service,
-		businessOwnerService: businessOwnerService,
+		logger,
+		service,
+		businessOwnerService,
+		notificationService,
+		env,
 	}
 }
 
@@ -114,10 +121,31 @@ func (c *Controller) HandleUpdateBusinessDetail(
 	if ownerDetail == nil {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrBusinessOwnerDetailDoesNotExist)
 	}
+	var previousKYCStatus string
 
 	existingDetail, err := c.service.FindBusinessDetailByOwnerID(ctx, ownerDetail.ID)
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
+	}
+	previousKYCStatus = existingDetail.KYCStatus
+
+	switch existingDetail.KYCStatus {
+	case framework.KYCStatusApproved:
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrKYCAlreadyApproved)
+	case framework.KYCStatusPending:
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrKYCInPending)
+	case framework.KYCStatusRejected:
+		existingDetail.KYCStatus = framework.KYCStatusPending
+		go func() {
+			if err := c.notificationService.SendRegistrationResubmittedToAdmin(
+				ctx,
+				c.env.OTP_Gmail,
+				existingDetail.BusinessName,
+				ownerDetail.FirstName,
+			); err != nil {
+				c.logger.Errorf("error: SendRegistrationResubmittedToAdmin err::", err.Error())
+			}
+		}()
 	}
 
 	existingDetail.BusinessName = input.Body.BusinessName
@@ -135,11 +163,12 @@ func (c *Controller) HandleUpdateBusinessDetail(
 		existingDetail.Address.ZipCode = input.Body.Address.ZipCode
 		existingDetail.Address.Latitude = input.Body.Address.Latitude
 		existingDetail.Address.Longitude = input.Body.Address.Longitude
+		existingDetail.Address.LocationURL = input.Body.Address.LocationURL
 	} else {
 		existingDetail.Address = input.Body.Address.ToModel()
 	}
 
-	updatedDetail, err := c.service.UpdateBusinessDetail(ctx, existingDetail)
+	updatedDetail, err := c.service.UpdateBusinessDetail(ctx, existingDetail, previousKYCStatus)
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
@@ -176,7 +205,17 @@ func (c *Controller) HandleFilterBusinessDetail(
 
 	for _, business := range result.Items {
 		dto := BusinessDetailDTO{}
-		items = append(items, utils.SafeDeref(dto.FromModel(&business)))
+		item := utils.SafeDeref(dto.FromModel(&business))
+		if filter.HasNearby() && item.Address != nil {
+			distance := utils.HaversineKm(
+				filter.Latitude,
+				filter.Longitude,
+				item.Address.Latitude,
+				item.Address.Longitude,
+			)
+			item.Address.DistanceKm = &distance
+		}
+		items = append(items, item)
 	}
 
 	return &common.Response[common.PaginatedResult[BusinessDetailDTO]]{
@@ -184,6 +223,28 @@ func (c *Controller) HandleFilterBusinessDetail(
 			Total:   result.Total,
 			Items:   items,
 			HasNext: result.HasNext,
+		},
+	}, nil
+}
+
+func (c *Controller) HandleUpdateBusinessDetailKYCStatus(
+	ctx context.Context,
+	input *common.RequestWithIDPath[UpdateBusinessDetailStatusDTO],
+) (*common.Response[common.MessageOnly], error) {
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+	status := input.Body.Status
+	if status == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
+	}
+	if err := c.service.UpdateBusinessDetailKYCStatus(ctx, input.ID, status); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	return &common.Response[common.MessageOnly]{
+		Body: common.MessageOnly{
+			Message: "KYC status updated successfully.",
 		},
 	}, nil
 }

@@ -65,8 +65,21 @@ export default function PartnerLayout() {
           ),
         }}
       />
+            <Tabs.Screen
+        name="bookings"
+        options={{
+          title: 'Bookings',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'calendar' : 'calendar-outline'}
+              size={24}
+              color={color}
+            />
+          ),
+        }}
+      />
       <Tabs.Screen
-        name="profile"
+        name="business_profile"
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, focused }) => (
@@ -83,6 +96,9 @@ export default function PartnerLayout() {
       <Tabs.Screen name="kyc-business" options={{ href: null }} />
       <Tabs.Screen name="kyc-pending" options={{ href: null }} />
       <Tabs.Screen name="vehicle-add" options={{ href: null }} />
+      <Tabs.Screen name="vehicle-edit" options={{ href: null }} />
+      <Tabs.Screen name="vehicle-availability" options={{ href: null }} />
+      <Tabs.Screen name="reviews" options={{ href: null }} />
     </Tabs>
   );
 }

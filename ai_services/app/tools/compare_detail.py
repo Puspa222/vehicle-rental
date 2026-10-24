@@ -2,9 +2,20 @@ from langchain.tools import tool
 from pydantic import BaseModel, Field
 from app.llm.llm import llm
 
+
 class ComparisonResult(BaseModel):
-    similarity_score: float = Field(description="Score between 0.0 and 100.0 indicating how well the two sources match semantically, even across languages.")
-    comparison_result: str = Field(description="One of: 'Exact Match', 'High Similarity', 'Moderate Similarity', 'Low Similarity', 'No Match'")
+    similarity_score: float = Field(
+        description="Score between 0.0 and 100.0 indicating how well the two sources match semantically, even across languages."
+    )
+    comparison_result: str = Field(
+        description="One of: 'Exact Match', 'High Similarity', 'Moderate Similarity', 'Low Similarity', 'No Match'"
+    )
+
+
+# Use function_calling instead of the default json_schema method,
+# since not all Groq models support strict json_schema structured output.
+structured_llm = llm.with_structured_output(ComparisonResult, method="function_calling")
+
 
 @tool
 def compare_detail(source1: str, source2: str) -> dict:
@@ -36,8 +47,6 @@ Source 2: {source2}
 Respond with a similarity score (0.0 to 100.0) and a comparison result category.
 """
 
-    structured_llm = llm.with_structured_output(ComparisonResult)
-    
     try:
         result = structured_llm.invoke(prompt)
         return {

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/smtp"
@@ -15,25 +16,33 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/packages/models"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/framework"
 	"github.com/Puspa222/vehicle-rental/backend/packages/pkg/utils"
+	"github.com/Puspa222/vehicle-rental/backend/service/business_detail"
+	"github.com/Puspa222/vehicle-rental/backend/service/notification"
 	"github.com/Puspa222/vehicle-rental/backend/service/user"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Controller struct {
-	logger  framework.Logger
-	service *user.Service
-	env     *framework.Env
+	logger                framework.Logger
+	service               *user.Service
+	env                   *framework.Env
+	businessDetailService *business_detail.Service
+	notificationService   *notification.Service
 }
 
 func NewController(
 	logger framework.Logger,
 	service *user.Service,
 	env *framework.Env,
+	businessDetailService *business_detail.Service,
+	notificationService *notification.Service,
 ) *Controller {
 	return &Controller{
 		logger,
 		service,
 		env,
+		businessDetailService,
+		notificationService,
 	}
 }
 
@@ -179,16 +188,19 @@ func (c *Controller) HandleSignupInit(
 		c.logger.Infoln("error")
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+
 	signupPendingModel := input.Body.ToModel()
 	otp, err := c.GenerateOtp()
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+
 	hashedOTP, err := HashPassword(otp)
 	if err != nil {
 		c.logger.Error("[user] error: HashOTP ::", err)
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
 	}
+
 	signupPendingModel.OTPHash = hashedOTP
 	signupPendingModel.ExpiresAt = time.Now().Add(4 * time.Minute)
 
@@ -196,6 +208,7 @@ func (c *Controller) HandleSignupInit(
 	if err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
+
 	if existingSignupPending == nil {
 		err = c.service.CreateSignupPending(ctx, signupPendingModel)
 		if err != nil {
@@ -214,19 +227,20 @@ func (c *Controller) HandleSignupInit(
 		}, nil
 	} else {
 		existingSignupPending.OTPHash = hashedOTP
-		expiresAt := time.Now().Add(4 * time.Minute)
-		existingSignupPending.ExpiresAt = expiresAt
+		existingSignupPending.ExpiresAt = time.Now().Add(4 * time.Minute)
 		err = c.service.UpdateSignupPending(ctx, existingSignupPending)
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
-		message := c.buildOTPMessageForEmail(signupPendingModel.Email, otp)
-		go func() {
-			if err := c.sendOTPEmail(signupPendingModel.Email, message); err != nil {
-				c.logger.Error(err)
-			}
-		}()
 	}
+
+	emailTo := signupPendingModel.Email
+	go func(targetEmail, rawOTP string) {
+		if err := c.notificationService.SendOTP(context.Background(), targetEmail, rawOTP); err != nil {
+			c.logger.Error("[user] error: SendOTP ::", err)
+		}
+	}(emailTo, otp)
+
 	return &common.Response[SignupInitResponse]{
 		Body: SignupInitResponse{
 			Message: "OTP Sent Successfully",
@@ -318,7 +332,7 @@ func (c *Controller) HandleLogin(
 
 	user, err := c.service.FindUserByEmail(ctx, input.Body.Email)
 	if err != nil {
-		return nil, common.HandleResponseError(c.logger, err)
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
 	}
 	if user == nil || !CheckPasswordHash(input.Body.Password, user.Password) {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
@@ -345,6 +359,51 @@ func (c *Controller) HandleLogin(
 		SameSite: http.SameSiteLaxMode,
 	}
 
+	res := LoginUserResponse{}
+	respData := res.FromModel(user, accessToken)
+
+	return &common.ResponseWithCookie[LoginUserResponse]{
+		Body:      *respData,
+		SetCookie: *cookie,
+	}, nil
+}
+
+func (c *Controller) HandleAdminLogin(
+	ctx context.Context,
+	input *common.Request[LoginUserRequest],
+) (*common.ResponseWithCookie[LoginUserResponse], error) {
+	email := input.Body.Email
+	password := input.Body.Password
+	if email == "" || password == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
+	}
+	user, err := c.service.FindUserByEmail(ctx, email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
+	}
+	if user == nil ||
+		user.Role != framework.RoleAdmin ||
+		!CheckPasswordHash(password, user.Password) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidCredentials)
+	}
+	accessToken, refreshToken, err := utils.GenerateAccessAndRefreshToken(user.ID, user.Role)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrFailedToGenerateToken)
+	}
+	user.RefreshToken = refreshToken
+	err = c.service.UpdateUser(ctx, user)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	cookie := &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Path:     "/",
+		MaxAge:   7 * 24 * 3600,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	}
 	res := LoginUserResponse{}
 	respData := res.FromModel(user, accessToken)
 
@@ -443,6 +502,41 @@ func (c *Controller) HandleRefreshAccessToken(
 	return &common.ResponseWithCookie[RefreshAccessTokenResponse]{
 		Body:      resp,
 		SetCookie: cookie,
+	}, nil
+}
+
+func (c *Controller) HandleWhoAmI(
+	ctx context.Context,
+	input *common.EmptyRequest,
+) (*common.Response[WhoAmIResponse], error) {
+
+	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
+
+	user, err := c.service.FindUserByID(ctx, userID)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+
+	var businessDetail *models.BusinessDetail
+
+	if user.Role == framework.RoleBusinessOwner {
+		businessDetail, err = c.businessDetailService.FindBusinessDetailByUserID(ctx, userID)
+		if err != nil {
+			if !errors.Is(err, domainerror.ErrBusinessDetailDoesNotExist) {
+				return nil, common.HandleResponseError(c.logger, err)
+			}
+			// No business detail yet
+			businessDetail = nil
+		}
+	}
+
+	resp := (&WhoAmIResponse{}).FromModel(user, businessDetail)
+
+	return &common.Response[WhoAmIResponse]{
+		Body: *resp,
 	}, nil
 }
 
