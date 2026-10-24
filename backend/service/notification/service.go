@@ -48,6 +48,27 @@ func (s *Service) SendOTP(ctx context.Context, recipient, otp string) error {
 	return nil
 }
 
+func (s *Service) SendForgotPasswordOTP(ctx context.Context, recipient, otp string) error {
+	subject := "Sarathi Forgot Password Code"
+	body := fmt.Sprintf(
+		"Hello,\r\n\r\n"+
+			"You requested to forgot password in Sarathi.\r\n\r\n"+
+			"Your One-Time Password (OTP) is: %s\r\n\r\n"+
+			"This code will expire in 4 minutes.\r\n\r\n"+
+			"If you did not request this, please ignore this email.\r\n\r\n"+
+			"Regards,\r\n"+
+			"Sarathi Team",
+		otp,
+	)
+
+	if err := s.emailClient.SendEmail(recipient, subject, body); err != nil {
+		s.logger.Error("[notification] Failed to send forgot password OTP email: ", err)
+		return domainerror.ErrInternal
+	}
+
+	return nil
+}
+
 // 2. Booking Events
 
 // SendBookingConfirmedToUser notifies the customer that their booking was successful.

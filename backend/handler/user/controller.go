@@ -3,12 +3,9 @@ package user
 import (
 	"context"
 	"crypto/rand"
-	"crypto/tls"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"net/http"
-	"net/smtp"
 	"time"
 
 	"github.com/Puspa222/vehicle-rental/backend/packages/common"
@@ -56,120 +53,6 @@ func CheckPasswordHash(password, hash string) bool {
 	return err == nil
 }
 
-func (c *Controller) buildOTPMessageForEmail(email, otp string) []byte {
-	return []byte(fmt.Sprintf(
-		"From: Sarathi <%s>\r\n"+
-			"To: %s\r\n"+
-			"Subject: Sarathi Verification Code\r\n"+
-			"MIME-Version: 1.0\r\n"+
-			"Content-Type: text/plain; charset=\"UTF-8\"\r\n"+
-			"\r\n"+
-			"Hello,\r\n\r\n"+
-			"You requested a verification code for Sarathi.\r\n\r\n"+
-			"Your One-Time Password (OTP) is: %s\r\n\r\n"+
-			"This code will expire in 4 minutes.\r\n\r\n"+
-			"If you did not request this, please ignore this email.\r\n\r\n"+
-			"Regards,\r\n"+
-			"Sarathi Team\r\n",
-		c.env.OTP_Gmail,
-		email,
-		otp,
-	))
-}
-
-func (c *Controller) buildForgotPasswordOTPMessageForEmail(email, otp string) []byte {
-	return []byte(fmt.Sprintf(
-		"From: Sarathi <%s>\r\n"+
-			"To: %s\r\n"+
-			"Subject: Sarathi Forgot Password Code\r\n"+
-			"MIME-Version: 1.0\r\n"+
-			"Content-Type: text/plain; charset=\"UTF-8\"\r\n"+
-			"\r\n"+
-			"Hello,\r\n\r\n"+
-			"You requested to forgot password in Sarathi.\r\n\r\n"+
-			"Your One-Time Password (OTP) is: %s\r\n\r\n"+
-			"This code will expire in 4 minutes.\r\n\r\n"+
-			"If you did not request this, please ignore this email.\r\n\r\n"+
-			"Regards,\r\n"+
-			"Sarathi Team\r\n",
-		c.env.OTP_Gmail,
-		email,
-		otp,
-	))
-}
-
-func (c *Controller) sendOTPEmail(email string, message []byte) error {
-	host := "smtp.gmail.com"
-	port := "465" // 💡 Implicit TLS Port
-	address := host + ":" + port
-
-	auth := smtp.PlainAuth(
-		"",
-		c.env.OTP_Gmail,
-		c.env.GoogleMailPassword,
-		host,
-	)
-
-	tlsConfig := &tls.Config{
-		InsecureSkipVerify: false,
-		ServerName:         host,
-	}
-
-	conn, err := tls.Dial("tcp", address, tlsConfig)
-	if err != nil {
-		c.logger.Error("[user] TLS Dial error: ", err)
-		return domainerror.ErrInternal
-	}
-	defer conn.Close()
-
-	// Wrap connection in an SMTP client
-	client, err := smtp.NewClient(conn, host)
-	if err != nil {
-		c.logger.Error("[user] SMTP Client error: ", err)
-		return domainerror.ErrInternal
-	}
-	defer client.Quit()
-
-	// Authenticate safely over TLS
-	if err = client.Auth(auth); err != nil {
-		c.logger.Error("[user] SMTP Auth error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	// Set envelope sender
-	if err = client.Mail(c.env.OTP_Gmail); err != nil {
-		c.logger.Error("[user] SMTP Mail From error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	// Set recipient
-	if err = client.Rcpt(email); err != nil {
-		c.logger.Error("[user] SMTP Recipient error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	// Write stream data
-	w, err := client.Data()
-	if err != nil {
-		c.logger.Error("[user] SMTP Data command error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	_, err = w.Write(message)
-	if err != nil {
-		c.logger.Error("[user] SMTP Write error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	err = w.Close()
-	if err != nil {
-		c.logger.Error("[user] SMTP Close error: ", err)
-		return domainerror.ErrInternal
-	}
-
-	return nil
-}
-
 func (c *Controller) GenerateOtp() (string, error) {
 	bytes := make([]byte, 3)
 	if _, err := rand.Read(bytes); err != nil {
@@ -214,17 +97,6 @@ func (c *Controller) HandleSignupInit(
 		if err != nil {
 			return nil, common.HandleResponseError(c.logger, domainerror.ErrSendingOTP)
 		}
-		message := c.buildOTPMessageForEmail(signupPendingModel.Email, otp)
-		go func() {
-			if err := c.sendOTPEmail(signupPendingModel.Email, message); err != nil {
-				c.logger.Error(err)
-			}
-		}()
-		return &common.Response[SignupInitResponse]{
-			Body: SignupInitResponse{
-				Message: "OTP Sent Successfully",
-			},
-		}, nil
 	} else {
 		existingSignupPending.OTPHash = hashedOTP
 		existingSignupPending.ExpiresAt = time.Now().Add(4 * time.Minute)
@@ -234,12 +106,11 @@ func (c *Controller) HandleSignupInit(
 		}
 	}
 
-	emailTo := signupPendingModel.Email
 	go func(targetEmail, rawOTP string) {
 		if err := c.notificationService.SendOTP(context.Background(), targetEmail, rawOTP); err != nil {
 			c.logger.Error("[user] error: SendOTP ::", err)
 		}
-	}(emailTo, otp)
+	}(signupPendingModel.Email, otp)
 
 	return &common.Response[SignupInitResponse]{
 		Body: SignupInitResponse{
@@ -572,12 +443,11 @@ func (c *Controller) HandleForgotPasswordInit(
 	if err := c.service.UpsertForgotPassword(ctx, &forgotPasswordModel); err != nil {
 		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
 	}
-	message := c.buildForgotPasswordOTPMessageForEmail(input.Body.Email, forgotPasswordOTP)
-	go func() {
-		if err := c.sendOTPEmail(input.Body.Email, message); err != nil {
-			c.logger.Error(err)
+	go func(targetEmail, rawOTP string) {
+		if err := c.notificationService.SendForgotPasswordOTP(context.Background(), targetEmail, rawOTP); err != nil {
+			c.logger.Error("[user] error: SendForgotPasswordOTP ::", err)
 		}
-	}()
+	}(input.Body.Email, forgotPasswordOTP)
 	return &common.Response[common.MessageOnly]{
 		Body: common.MessageOnly{
 			Message: "OTP sent successfully.",
