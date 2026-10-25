@@ -5,11 +5,12 @@ import (
 )
 
 var (
-	ErrUserIDRequired            = errorz.ErrBadRequest.Wrap("user id is required")
-	ErrUserDoesNotExist          = errorz.ErrNotFound.Wrap("user does not exist")
-	ErrInvalidUserID             = errorz.ErrBadRequest.Wrap("invalid user id")
-	ErrUserAlreadyExist          = errorz.ErrAlreadyExists.Wrap("user already exists")
-	ErrSignupInitRequestNotFound = errorz.ErrNotFound.Wrap("signup init request not found")
+	ErrUserIDRequired             = errorz.ErrBadRequest.Wrap("user id is required")
+	ErrUserDoesNotExist           = errorz.ErrNotFound.Wrap("user does not exist")
+	ErrInvalidUserID              = errorz.ErrBadRequest.Wrap("invalid user id")
+	ErrUserAlreadyExist           = errorz.ErrAlreadyExists.Wrap("user already exists")
+	ErrSignupInitRequestNotFound  = errorz.ErrNotFound.Wrap("signup init request not found")
+	ErrForgotPasswordInitNotFount = errorz.ErrNotFound.Wrap("forgot password init not found")
 )
 
 var ErrUser = map[error]bool{

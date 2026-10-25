@@ -132,6 +132,17 @@ func RegisterRoute(
 	huma.Register(
 		r.humaRouter.API,
 		huma.Operation{
+			OperationID: "refresh-access-token",
+			Method:      http.MethodGet,
+			Path:        "/refresh-access-token",
+			Tags:        []string{"Authentication"},
+		},
+		r.controller.HandleRefreshAccessToken,
+	)
+
+	huma.Register(
+		r.humaRouter.API,
+		huma.Operation{
 			OperationID: "who-am-i",
 			Method:      http.MethodGet,
 			Path:        "/who-am-i",

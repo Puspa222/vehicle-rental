@@ -92,3 +92,35 @@ func (s *Service) UpdateUser(ctx context.Context, m *models.User) error {
 func (s *Service) Logout(ctx context.Context, userID string) error {
 	return s.repo.Logout(ctx, userID)
 }
+
+func (s *Service) UpsertForgotPassword(
+	ctx context.Context,
+	m *models.ForgotPassword,
+) error {
+	return s.repo.UpsertForgotPassword(ctx, m)
+}
+
+func (s *Service) FindForgotPassword(
+	ctx context.Context,
+	email string,
+) (*models.ForgotPassword, error) {
+	return s.repo.FindForgotPassword(ctx, email)
+}
+
+func (s *Service) ResetPassword(
+	ctx context.Context,
+	user *models.User,
+	forgotPasswordID string,
+) error {
+	return s.repo.Transaction(ctx, func(repo *repository.UserRepository) error {
+		if err := repo.UpdateUser(ctx, user); err != nil {
+			return err
+		}
+
+		if err := repo.DeleteForgotPassword(ctx, forgotPasswordID); err != nil {
+			return err
+		}
+
+		return nil
+	})
+}

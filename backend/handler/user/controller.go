@@ -106,12 +106,11 @@ func (c *Controller) HandleSignupInit(
 		}
 	}
 
-	emailTo := signupPendingModel.Email
 	go func(targetEmail, rawOTP string) {
 		if err := c.notificationService.SendOTP(context.Background(), targetEmail, rawOTP); err != nil {
 			c.logger.Error("[user] error: SendOTP ::", err)
 		}
-	}(emailTo, otp)
+	}(signupPendingModel.Email, otp)
 
 	return &common.Response[SignupInitResponse]{
 		Body: SignupInitResponse{
@@ -291,6 +290,9 @@ func (c *Controller) HandleLogout(
 ) (*common.ResponseWithCookie[common.MessageOnly], error) {
 
 	userID := common.GetUserIDFromContext(ctx)
+	if userID == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrUserIDRequired)
+	}
 	if err := c.service.Logout(ctx, userID); err != nil {
 		return nil, common.HandleResponseError(c.logger, err)
 	}
@@ -406,5 +408,99 @@ func (c *Controller) HandleWhoAmI(
 
 	return &common.Response[WhoAmIResponse]{
 		Body: *resp,
+	}, nil
+}
+
+func (c *Controller) HandleForgotPasswordInit(
+	ctx context.Context,
+	input *common.Request[ForgotPasswordInitRequest],
+) (*common.Response[common.MessageOnly], error) {
+	user, err := c.service.FindUserByEmail(ctx, input.Body.Email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	//not showing user doesn't exist error since hackers might know this info, and preventing to go further
+	if user == nil {
+		return &common.Response[common.MessageOnly]{
+			Body: common.MessageOnly{
+				Message: "OTP sent successfully.",
+			},
+		}, nil
+	}
+	forgotPasswordOTP, err := c.GenerateOtp()
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	hashedOTP, err := HashPassword(forgotPasswordOTP)
+	if err != nil {
+		c.logger.Error("[user] error: HashOTP ::", err)
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	}
+	forgotPasswordModel := models.ForgotPassword{}
+	forgotPasswordModel.Email = input.Body.Email
+	forgotPasswordModel.OTPHash = hashedOTP
+	forgotPasswordModel.ExpiresAt = time.Now().Add(4 * time.Minute)
+	if err := c.service.UpsertForgotPassword(ctx, &forgotPasswordModel); err != nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	}
+	go func(targetEmail, rawOTP string) {
+		if err := c.notificationService.SendForgotPasswordOTP(context.Background(), targetEmail, rawOTP); err != nil {
+			c.logger.Error("[user] error: SendForgotPasswordOTP ::", err)
+		}
+	}(input.Body.Email, forgotPasswordOTP)
+	return &common.Response[common.MessageOnly]{
+		Body: common.MessageOnly{
+			Message: "OTP sent successfully.",
+		},
+	}, nil
+}
+
+func (c *Controller) HandleForgotPassword(
+	ctx context.Context,
+	input *common.Request[ForgotPasswordRequest],
+) (*common.Response[common.MessageOnly], error) {
+	if input.Body.Email == "" || input.Body.OTP == "" || input.Body.NewPassword == "" {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidInput)
+	}
+	email := input.Body.Email
+	otp := input.Body.OTP
+	user, err := c.service.FindUserByEmail(ctx, email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	//not showing user doesn't exist error since hackers might know this info, and preventing to go further
+	if user == nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidOTP)
+	}
+	forgotPassword, err := c.service.FindForgotPassword(ctx, email)
+	if err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if forgotPassword == nil {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrForgotPasswordInitNotFount)
+	}
+	if forgotPassword.ExpiresAt.Before(time.Now()) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrOTPExpired)
+	}
+	if !CheckPasswordHash(otp, forgotPassword.OTPHash) {
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInvalidOTP)
+	}
+	hashedPassword, err := HashPassword(input.Body.NewPassword)
+	if err != nil {
+		c.logger.Error("[user] error: HashPassword ::", err)
+		return nil, common.HandleResponseError(c.logger, domainerror.ErrInternal)
+	}
+	user.Password = hashedPassword
+	user.RefreshToken = ""
+	if err := c.service.UpdateUser(ctx, user); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	if err := c.service.ResetPassword(ctx, user, forgotPassword.ID); err != nil {
+		return nil, common.HandleResponseError(c.logger, err)
+	}
+	return &common.Response[common.MessageOnly]{
+		Body: common.MessageOnly{
+			Message: "Password Reset Successfully",
+		},
 	}, nil
 }
