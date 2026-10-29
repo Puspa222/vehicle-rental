@@ -10,4 +10,10 @@ var (
 	ErrInvalidToken          = errorz.ErrUnauthorized.Wrap("invalid token")
 	ErrFailedToGenerateToken = errorz.ErrInternal.Wrap("failed to generate token")
 	ErrInvalideRefreshToken  = errorz.ErrUnauthorized.Wrap("invalid refresh token")
+
+	// Google OAuth errors
+	ErrGoogleOAuthFailed     = errorz.ErrInternal.Wrap("google oauth failed")
+	ErrGoogleOAuthStateMismatch = errorz.ErrBadRequest.Wrap("oauth state mismatch")
+	ErrGoogleTokenExchange   = errorz.ErrInternal.Wrap("failed to exchange google auth code")
+	ErrGoogleUserInfo        = errorz.ErrInternal.Wrap("failed to get google user info")
 )

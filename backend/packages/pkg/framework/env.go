@@ -33,13 +33,19 @@ type Env struct {
 	ReturnURL       string `konf:"RETURN_URL"`
 	KhaltiSecretKey string `konf:"KHALTI_SECRET_KEY"`
 	KhaltiBaseURL   string `konf:"KHALTI_BASE_URL"`
+
+	GoogleClientID     string `konf:"GOOGLE_CLIENT_ID"`
+	GoogleClientSecret string `konf:"GOOGLE_CLIENT_SECRET"`
+	GoogleRedirectURI  string `konf:"GOOGLE_REDIRECT_URI"`
+	FrontendURL        string `konf:"FRONTEND_URL"`
 }
 
 var globalEnv = Env{
-	LogLevel:   "info",
-	DBPort:     "5432",
-	DBTimeZone: "UTC",
-	ReturnURL:  "http://localhost:3000/customer/payment/verify",
+	LogLevel:    "info",
+	DBPort:      "5432",
+	DBTimeZone:  "UTC",
+	ReturnURL:   "http://localhost:3000/customer/payment/verify",
+	FrontendURL: "http://localhost:5173",
 }
 
 func GetEnv() Env {

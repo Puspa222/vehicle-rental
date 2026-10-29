@@ -78,6 +78,14 @@ type ResponseAndRedirect[T any] struct {
 	Location  string      `header:"Location"`
 	SetCookie http.Cookie `header:"Set-Cookie"`
 }
+
+// GoogleOAuthRedirectResponse is a redirect-only response used by the Google OAuth
+// callback. It sets a Location header for the redirect and optionally a cookie.
+// The Body is intentionally empty — the browser follows the redirect.
+type GoogleOAuthRedirectResponse struct {
+	Location  string      `header:"Location"`
+	SetCookie http.Cookie `header:"Set-Cookie"`
+}
 type MessageOnly struct {
 	Message string `json:"message"`
 }

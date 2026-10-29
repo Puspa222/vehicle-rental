@@ -9,11 +9,12 @@ import (
 type User struct {
 	postgres.ModelBaseWithStringID
 	Email        string `json:"email" gorm:"type:varchar(100);unique;not null"`
-	Password     string `json:"password" gorm:"type:varchar(255);not null"`
+	Password     string `json:"password" gorm:"type:varchar(255)"`
 	FullName     string `json:"full_name" gorm:"type:varchar(50);not null"`
 	Role         string `json:"role" gorm:"type:varchar(10);not null"`
 	RefreshToken string `json:"refresh_token" gorm:"type:varchar(255)"`
 	IsVerified   bool   `json:"is_verified" gorm:"type:boolean;default:false"`
+	AuthProvider string `json:"auth_provider" gorm:"type:varchar(20);not null;default:'email'"`
 }
 
 func (User) TableName() string {
