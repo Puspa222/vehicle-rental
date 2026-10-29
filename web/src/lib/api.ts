@@ -24,7 +24,7 @@ import type {
 
 import { useAuthStore } from '@/stores/authStore';
 
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api';
+export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
 
 /**
  * Obfuscated resource keys — must match ResourceMap in
@@ -140,6 +140,20 @@ export const api = {
 
     getUser: (id: string) =>
       request<User>('GET', `/users/${id}`, undefined, true, RESOURCE.USER),
+
+    googleCallback: (code: string, state?: string) => {
+      const params = new URLSearchParams({ code });
+      if (state) params.append('state', state);
+      return request<LoginResponse>('GET', `/auth/google/callback?${params.toString()}`, undefined, false);
+    },
+
+    getGoogleAuthUrl: (role?: string) => {
+      const base = `${API_URL}/auth/google`;
+      if (!role) return base;
+      const url = new URL(base);
+      url.searchParams.set('role', role);
+      return url.toString();
+    },
   },
 
   whoAmI: {
