@@ -4,11 +4,12 @@ CREATE SCHEMA IF NOT EXISTS "public";
 CREATE TABLE "public"."users" (
     "id" VARCHAR(16) NOT NULL,
     "email" VARCHAR(100) UNIQUE NOT NULL,
-    "password" VARCHAR(255) NOT NULL,
+    "password" VARCHAR(255),
     "full_name" VARCHAR(100),
     "role" VARCHAR(20) NOT NULL DEFAULT 'customer',
     "is_verified" BOOLEAN NOT NULL DEFAULT FALSE,
     "refresh_token" VARCHAR(255) NOT NULL,
+    "auth_provider" VARCHAR(20) NOT NULL DEFAULT 'email',
     "created_at" TIMESTAMPTZ,
     "updated_at" TIMESTAMPTZ,
     "deleted_at" TIMESTAMPTZ,

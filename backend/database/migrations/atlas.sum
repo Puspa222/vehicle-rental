@@ -1,4 +1,4 @@
-h1:TKxbYTIyXDGqvOmHiYV98jOHmcCImcR/Ty7WWc1wJ50=
+h1:x+rdj9Lc5z2g/DtsbMv4bXAhMzqb3P/s0UFbBhOFfVA=
 20260629160140_add_users_auth_related_tables.sql h1:lzj42EfLWr26+tzMWot3UkleZn9t6tjplEGuS9BE2Uo=
 20260701080744_add_role_permissions_table_and_add_default_roles.sql h1:TepokYCmhgOoJI3VHYSG0FQRm8c1qkRYJGRvCe25lac=
 20260705084927_add_business_owner_details_tables.sql h1:X/hT/S+lofx6LTVQU2V6nMYzi1/cLRC3Tin3hrGsF7I=
@@ -9,3 +9,4 @@ h1:TKxbYTIyXDGqvOmHiYV98jOHmcCImcR/Ty7WWc1wJ50=
 20260807033436_add_reviews_table.sql h1:BJme/0DMcFLbGuQZv79/+iJTyDaxwymPFETBWehqExw=
 20260807151656_add_payments_table.sql h1:/SGCc5afpsrkC80LTtZwogrX5ML42Wk5hcvFjC2+WXY=
 20260928170923_add_location_url_in_business_address.sql h1:j/6K6rDAoEihlP3lVU73cJr63oiMnlWwnKcA8b1QbKU=
+20261029162524_add_auth_provider_to_users.sql h1:hu5G9U0Nyfyf3favztf2uLmgsDHyJK7itYpZBMdaHLE=
