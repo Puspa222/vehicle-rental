@@ -5,6 +5,7 @@ import (
 	"github.com/Puspa222/vehicle-rental/backend/handler/booking"
 	"github.com/Puspa222/vehicle-rental/backend/handler/business_detail"
 	"github.com/Puspa222/vehicle-rental/backend/handler/business_owner_detail"
+	"github.com/Puspa222/vehicle-rental/backend/handler/google_oauth"
 	"github.com/Puspa222/vehicle-rental/backend/handler/health"
 	"github.com/Puspa222/vehicle-rental/backend/handler/location"
 	"github.com/Puspa222/vehicle-rental/backend/handler/review"
@@ -23,4 +24,6 @@ var Module = fx.Options(
 	vehicle.Module,
 	ai_summary.Module,
 	review.Module,
+	google_oauth.Module,
 )
+

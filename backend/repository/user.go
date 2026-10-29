@@ -206,3 +206,22 @@ func (r *UserRepository) DeleteForgotPassword(ctx context.Context, id string) er
 	}
 	return nil
 }
+
+func (r *UserRepository) FindOrCreateGoogleUser(ctx context.Context, user *models.User) (*models.User, error) {
+	existingUser, err := r.FindUserByEmail(ctx, user.Email)
+	if err != nil {
+		return nil, err
+	}
+
+	if existingUser != nil {
+		return existingUser, nil
+	}
+
+	// Create new Google OAuth user
+	if err := r.db.WithContext(ctx).Create(user).Error; err != nil {
+		r.logger.Error("[user] error: FindOrCreateGoogleUser::", err)
+		return nil, common.HandleDBError(err, domainerror.ErrUser)
+	}
+	return user, nil
+}
+

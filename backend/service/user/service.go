@@ -124,3 +124,8 @@ func (s *Service) ResetPassword(
 		return nil
 	})
 }
+
+func (s *Service) FindOrCreateGoogleUser(ctx context.Context, user *models.User) (*models.User, error) {
+	return s.repo.FindOrCreateGoogleUser(ctx, user)
+}
+
