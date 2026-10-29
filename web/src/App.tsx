@@ -14,6 +14,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { SignupPage } from './pages/auth/SignupPage';
 import { OtpPage } from './pages/auth/OtpPage';
 import { CreateAccountPage } from './pages/auth/CreateAccountPage';
+import { GoogleCallbackPage } from './pages/auth/GoogleCallbackPage';
 
 // Customer Pages
 import { HomePage } from './pages/customer/HomePage';
@@ -78,6 +79,8 @@ export default function App() {
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/otp" element={<OtpPage />} />
             <Route path="/create-account" element={<CreateAccountPage />} />
+            <Route path="/api/auth/callback/google" element={<GoogleCallbackPage />} />
+            <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
           </Route>
 
           {/* Customer Routes */}

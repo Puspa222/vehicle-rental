@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { GoogleLoginButton } from '@/components/ui/GoogleLoginButton';
 import { Mail, Lock } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -70,6 +71,19 @@ export function LoginPage() {
         <p className="text-slate-600">Login to your {roleDisplay} account</p>
       </div>
 
+      {/* Google OAuth */}
+      <GoogleLoginButton className="mb-5" role={roleParam || 'customer'} text="Continue with Google" />
+
+      {/* Divider */}
+      <div className="relative mb-5">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-slate-200" />
+        </div>
+        <div className="relative flex justify-center text-sm">
+          <span className="px-3 bg-white/80 text-slate-500">or continue with email</span>
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <Input
           label="Email Address"
@@ -102,3 +116,4 @@ export function LoginPage() {
     </div>
   );
 }
+
