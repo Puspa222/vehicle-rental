@@ -98,6 +98,7 @@ export function LoginPage() {
           label="Password"
           placeholder="••••••••"
           leftIcon={<Lock className="w-5 h-5" />}
+          showPasswordToggle
           error={errors.password?.message}
           {...register('password')}
         />

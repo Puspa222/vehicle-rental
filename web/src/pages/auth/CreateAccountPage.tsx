@@ -79,6 +79,7 @@ export function CreateAccountPage() {
           label="Password"
           placeholder="••••••••"
           leftIcon={<Lock className="w-5 h-5" />}
+          showPasswordToggle
           error={errors.password?.message}
           {...register('password')}
         />
@@ -88,6 +89,7 @@ export function CreateAccountPage() {
           label="Confirm Password"
           placeholder="••••••••"
           leftIcon={<Lock className="w-5 h-5" />}
+          showPasswordToggle
           error={errors.confirmPassword?.message}
           {...register('confirmPassword')}
         />
