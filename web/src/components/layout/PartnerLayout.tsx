@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useUIStore } from '@/stores/uiStore';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { KYCStatusApproved } from '@/lib/constants';
 import { 
   Car, 
   LayoutDashboard, 
@@ -41,7 +42,7 @@ export function PartnerLayout() {
     queryKey: ['business-me'],
     queryFn: () => api.whoAmI.getMe(),
   });
-  const isApproved = business?.business_details?.kyc_status === 'APPROVED';
+  const isApproved = business?.business_details?.kyc_status === KYCStatusApproved;
 
   const navItems = [
     { to: '/partner', icon: LayoutDashboard, label: 'Dashboard', end: true },

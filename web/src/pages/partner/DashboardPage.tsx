@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { Car, Clock, ShieldCheck, Star } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
 import { useNavigate } from 'react-router-dom';
+import { KYCStatusApproved } from '@/lib/constants';
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -20,7 +21,7 @@ export function DashboardPage() {
   const { data: stats, isLoading: loadingStats } = useQuery({
     queryKey: ['booking-stats'],
     queryFn: () => api.bookings.getBookingCount(),
-    enabled: business?.kyc_status === 'APPROVED',
+    enabled: business?.kyc_status === KYCStatusApproved,
   });
 
   if (loadingBusiness) {
@@ -31,7 +32,7 @@ export function DashboardPage() {
     );
   }
 
-  const isApproved = business?.kyc_status === 'APPROVED';
+  const isApproved = business?.kyc_status === KYCStatusApproved;
 
   return (
     <div className="p-6 max-w-7xl mx-auto animate-fade-in">

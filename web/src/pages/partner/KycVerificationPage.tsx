@@ -12,6 +12,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { ShieldCheck, User, Building, MapPin } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
 import { MapLocationPicker } from '@/components/map/MapLocationPicker';
+import { KYCStatusApproved } from '@/lib/constants';
 
 export function KycVerificationPage() {
   const navigate = useNavigate();
@@ -115,7 +116,7 @@ export function KycVerificationPage() {
   }
 
   if (business) {
-    if (business.kyc_status === 'APPROVED') {
+    if (business.kyc_status === KYCStatusApproved) {
       navigate('/partner');
       return null;
     }

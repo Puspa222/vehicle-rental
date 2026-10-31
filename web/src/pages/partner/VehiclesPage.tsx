@@ -9,6 +9,7 @@ import { PlusCircle, Car, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Pagination } from '@/components/ui/Pagination';
+import { KYCStatusApproved } from '@/lib/constants';
 
 export function VehiclesPage() {
   const { user } = useAuth();
@@ -33,7 +34,7 @@ export function VehiclesPage() {
     enabled: !!businessId,
   });
 
-  const isApproved = business?.business_details?.kyc_status === 'APPROVED';
+  const isApproved = business?.business_details?.kyc_status === KYCStatusApproved;
 
   return (
     <div className="p-6 max-w-7xl mx-auto animate-fade-in">

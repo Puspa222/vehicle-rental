@@ -4,7 +4,7 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Car, DollarSign, Image, Info, Sparkles, Lock } from 'lucide-react';
 import { api } from '@/lib/api';
 import { uploadToCloudinary } from '@/lib/cloudinary';
-import { VEHICLE_TYPES, FUEL_TYPES, PRICING_TYPES } from '@/lib/types';
+import { VEHICLE_TYPES, FUEL_TYPES, PRICING_TYPES, KYCStatusApproved } from '@/lib/types';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { FileUpload } from '@/components/ui/FileUpload';
@@ -21,7 +21,7 @@ export function VehicleAddPage() {
     queryFn: () => api.whoAmI.getMe(),
   });
 
-  const isApproved = business?.business_details?.kyc_status === 'APPROVED';
+  const isApproved = business?.business_details?.kyc_status === KYCStatusApproved;
 
   // ── Form state ──────────────────────────────────────────────────────────
   const [type, setType] = useState('');
