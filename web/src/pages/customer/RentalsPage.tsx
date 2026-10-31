@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Pagination } from '@/components/ui/Pagination';
 import { getCurrentPosition } from '@/lib/geo';
 import type { BusinessDetail } from '@/lib/types';
+import { KYCStatusApproved, BoolEnumTrue } from '@/lib/constants';
 import { MapPin, Navigation, RefreshCw } from 'lucide-react';
 
 const EMPTY_BUSINESSES: BusinessDetail[] = [];
@@ -46,8 +47,8 @@ export function RentalsPage() {
       api.business.list({
         page: page.toString(),
         limit: itemsPerPage.toString(),
-        kyc_status: 'APPROVED',
-        details_completed: 'TRUE',
+        kyc_status: KYCStatusApproved,
+        details_completed: BoolEnumTrue,
         latitude: String(coords!.lat),
         longitude: String(coords!.lng),
       }),

@@ -9,6 +9,7 @@ import { VehicleCard } from '@/components/VehicleCard';
 import { Pagination } from '@/components/ui/Pagination';
 import { ReviewSection } from '@/components/ReviewSection';
 import { StarRating } from '@/components/ui/StarRating';
+import { KYCStatusApproved } from '@/lib/constants';
 
 export function BusinessDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -87,7 +88,7 @@ export function BusinessDetailPage() {
               <h1 className="text-2xl md:text-3xl font-bold text-white drop-shadow-md">
                 {business.business_name}
               </h1>
-              {business.kyc_status === 'APPROVED' && (
+              {business.kyc_status === KYCStatusApproved && (
                 <Badge variant="success" className="shadow-sm">Verified</Badge>
               )}
             </div>

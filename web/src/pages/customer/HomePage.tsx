@@ -7,7 +7,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useNavigate } from 'react-router-dom';
 import { Pagination } from '@/components/ui/Pagination';
 import { Filter, X } from 'lucide-react';
-import { Province, District, LocalBody } from '@/lib/types';
+import { Province, District, LocalBody, KYCStatusApproved, BoolEnumTrue } from '@/lib/types';
 
 export function HomePage() {
   const { user } = useAuth();
@@ -58,8 +58,8 @@ export function HomePage() {
       const params: Record<string, string> = {
         page: page.toString(),
         limit: itemsPerPage.toString(),
-        kyc_status: 'APPROVED',
-        details_completed: 'TRUE',
+        kyc_status: KYCStatusApproved,
+        details_completed: BoolEnumTrue,
       };
       if (province) params.province = province;
       if (district) params.district = district;

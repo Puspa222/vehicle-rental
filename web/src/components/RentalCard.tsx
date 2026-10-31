@@ -1,5 +1,5 @@
 import React from 'react';
-import { BusinessDetail } from '@/lib/types';
+import { BusinessDetail, KYCStatusApproved } from '@/lib/types';
 import { MapPin, Store, Star } from 'lucide-react';
 import { formatDistanceKm } from '@/lib/geo';
 import { Badge } from './ui/Badge';
@@ -38,7 +38,7 @@ export function RentalCard({ business, onClick }: RentalCardProps) {
           </div>
         )}
         
-        {business.kyc_status === 'APPROVED' && (
+        {business.kyc_status === KYCStatusApproved && (
           <div className="absolute top-3 left-3">
             <Badge variant="success" className="shadow-lg backdrop-blur-md bg-opacity-90">
               Verified Partner
