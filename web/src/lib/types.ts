@@ -1,10 +1,13 @@
+import type { Role, KycStatus, BookingStatus, PaymentStatus } from './constants';
+export * from './constants';
+
 // ── Auth ────────────────────────────────────────────────────────────────────
 
 export interface User {
   id: string;
   email: string;
   full_name: string;
-  role: 'CUSTOMER' | 'BUSINESS_OWNER';
+  role: Role;
   is_verified: boolean;
   created_at: string;
   updated_at: string;
@@ -61,7 +64,7 @@ export interface BusinessDetail {
   registration_number: string;
   address: Address;
   details_completed: boolean;
-  kyc_status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  kyc_status: KycStatus;
   average_rating?: number;
   total_reviews?: number;
 }
@@ -138,20 +141,7 @@ export interface PaginatedBusinessDetails {
   unread_count: number;
 }
 
-// ── Constants ────────────────────────────────────────────────────────────────
-
-export const VEHICLE_TYPES = ['Car', 'Motorcycle', 'Bicycle', 'Scooter', 'Jeep'] as const;
-export const FUEL_TYPES = ['Petrol', 'Diesel', 'Electric', 'Hybrid', 'CNG'] as const;
-export const PRICING_TYPES = ['Hourly', 'Daily', 'Weekly', 'Monthly'] as const;
-
-export type VehicleType = (typeof VEHICLE_TYPES)[number];
-export type FuelType = (typeof FUEL_TYPES)[number];
-export type PricingType = (typeof PRICING_TYPES)[number];
-
 // ── Bookings ────────────────────────────────────────────────────────────────
-
-export type BookingStatus = 'BOOKED' | 'PICKED_UP' | 'COMPLETED' | 'CANCELED';
-export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUNDED';
 
 export interface BookingBusiness {
   id: string;
