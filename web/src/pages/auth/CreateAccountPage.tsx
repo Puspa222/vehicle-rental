@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { User, Lock } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { RoleBusinessOwner, RoleCustomer } from '@/lib/constants';
 
 const createAccountSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters'),
@@ -25,7 +26,7 @@ export function CreateAccountPage() {
   const email = searchParams.get('email') || '';
   const otp = searchParams.get('otp') || '';
   const roleParam = searchParams.get('role');
-  const role = roleParam === 'partner' ? 'BUSINESS_OWNER' : 'CUSTOMER';
+  const role = roleParam === 'partner' ? RoleBusinessOwner : RoleCustomer;
   
   const navigate = useNavigate();
   const { error: toastError, success } = useToast();

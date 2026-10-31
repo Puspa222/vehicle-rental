@@ -5,7 +5,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { Spinner } from '@/components/ui/Spinner';
 import { AlertCircle, CheckCircle } from 'lucide-react';
-import type { User } from '@/lib/types';
+import type { User, Role } from '@/lib/types';
+import { RoleCustomer, RoleBusinessOwner } from '@/lib/constants';
 
 export function GoogleCallbackPage() {
   const navigate = useNavigate();
@@ -55,7 +56,7 @@ export function GoogleCallbackPage() {
       const id = getParam('id') || '';
       const email = getParam('email') || '';
       const fullName = getParam('full_name') || 'Google User';
-      const role = (getParam('role') || 'CUSTOMER') as 'CUSTOMER' | 'BUSINESS_OWNER';
+      const role = (getParam('role') || RoleCustomer) as Role;
       const isVerified = getParam('is_verified') === 'true';
 
       const user: User = {
@@ -75,7 +76,7 @@ export function GoogleCallbackPage() {
       // Remove sensitive query params from browser address bar
       window.history.replaceState({}, document.title, window.location.pathname);
 
-      if (role === 'BUSINESS_OWNER') {
+      if (role === RoleBusinessOwner) {
         navigate('/partner', { replace: true });
       } else {
         navigate('/customer', { replace: true });
@@ -100,7 +101,7 @@ export function GoogleCallbackPage() {
           id: data.id,
           email: data.email,
           full_name: data.full_name,
-          role: data.role as 'CUSTOMER' | 'BUSINESS_OWNER',
+          role: data.role as Role,
           is_verified: data.is_verified,
           created_at: data.created_at || new Date().toISOString(),
           updated_at: data.updated_at || new Date().toISOString(),
@@ -118,7 +119,7 @@ export function GoogleCallbackPage() {
               id: me.id,
               email: me.email,
               full_name: me.full_name,
-              role: me.role as 'CUSTOMER' | 'BUSINESS_OWNER',
+              role: me.role as Role,
               is_verified: me.is_verified,
               created_at: me.created_at,
               updated_at: me.updated_at,
@@ -132,7 +133,7 @@ export function GoogleCallbackPage() {
         window.history.replaceState({}, document.title, window.location.pathname);
 
         // Redirect based on user role
-        if (data.role === 'BUSINESS_OWNER') {
+        if (data.role === RoleBusinessOwner) {
           navigate('/partner', { replace: true });
         } else {
           navigate('/customer', { replace: true });

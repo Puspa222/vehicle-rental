@@ -11,6 +11,7 @@ import { Mail, Lock } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
+import { RoleBusinessOwner } from '@/lib/constants';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -44,7 +45,7 @@ export function LoginPage() {
       const res = await api.auth.login(data.email, data.password);
       
       // Explicit role check to match intent if possible, but let the token dictate role
-      if (roleParam && roleParam.toUpperCase() !== 'PARTNER' && res.role === 'BUSINESS_OWNER') {
+      if (roleParam && roleParam.toUpperCase() !== 'PARTNER' && res.role === RoleBusinessOwner) {
          // It's ok, let them in but they might be in the wrong portal. 
          // Realistically, route based on their actual role.
       }
@@ -52,7 +53,7 @@ export function LoginPage() {
       await login(res, res.access_token);
       success('Logged in successfully');
 
-      if (res.role === 'BUSINESS_OWNER') {
+      if (res.role === RoleBusinessOwner) {
         navigate('/partner');
       } else {
         navigate('/customer');

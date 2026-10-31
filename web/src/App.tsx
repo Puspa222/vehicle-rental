@@ -35,6 +35,7 @@ import { PartnerBookingsPage } from './pages/partner/BookingsPage';
 import { ReviewsPage } from './pages/partner/ReviewsPage';
 import { BusinessProfilePage } from './pages/partner/BusinessProfilePage';
 import { KycVerificationPage } from './pages/partner/KycVerificationPage';
+import { RoleBusinessOwner, RoleCustomer } from './lib/constants';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,7 +54,7 @@ function ProtectedRoute({ children, allowedRole }: { children: React.ReactNode; 
   }
   
   if (user.role !== allowedRole) {
-    return <Navigate to={user.role === 'BUSINESS_OWNER' ? '/partner' : '/customer'} replace />;
+    return <Navigate to={user.role === RoleBusinessOwner ? '/partner' : '/customer'} replace />;
   }
 
   return <>{children}</>;
@@ -69,7 +70,7 @@ export default function App() {
           {/* Root Redirect */}
           <Route 
             path="/" 
-            element={<Navigate to={user ? (user.role === 'BUSINESS_OWNER' ? '/partner' : '/customer') : '/welcome'} replace />} 
+            element={<Navigate to={user ? (user.role === RoleBusinessOwner ? '/partner' : '/customer') : '/welcome'} replace />} 
           />
 
           {/* Auth Routes */}
@@ -86,7 +87,7 @@ export default function App() {
           {/* Customer Routes */}
           <Route 
             path="/customer" 
-            element={<ProtectedRoute allowedRole="CUSTOMER"><CustomerLayout /></ProtectedRoute>}
+            element={<ProtectedRoute allowedRole={RoleCustomer}><CustomerLayout /></ProtectedRoute>}
           >
             <Route index element={<HomePage />} />
             <Route path="rentals" element={<RentalsPage />} />
@@ -101,7 +102,7 @@ export default function App() {
           {/* Partner Routes */}
           <Route 
             path="/partner" 
-            element={<ProtectedRoute allowedRole="BUSINESS_OWNER"><PartnerLayout /></ProtectedRoute>}
+            element={<ProtectedRoute allowedRole={RoleBusinessOwner}><PartnerLayout /></ProtectedRoute>}
           >
             <Route index element={<DashboardPage />} />
             <Route path="vehicles" element={<VehiclesPage />} />
