@@ -1,20 +1,45 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import {
+  BookingStatusPending,
+  BookingStatusBooked,
+  BookingStatusPickedUp,
+  BookingStatusCompleted,
+  BookingStatusCancelled,
+  PaymentStatusPaid,
+  PaymentStatusCompleted,
+  PaymentStatusPending,
+  PaymentStatusInitiated,
+  PaymentStatusUnpaid,
+  PaymentStatusFailed,
+  PaymentStatusRefunded,
+  KYCStatusApproved,
+  KYCStatusPending,
+  KYCStatusRejected,
+  KYCStatusReSubmitted,
+  DEFAULT_CURRENCY,
+  DEFAULT_LOCALE,
+  DEFAULT_DATE_LOCALE,
+} from './constants';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-US', {
+export function formatDate(dateStr: string, locale = DEFAULT_DATE_LOCALE): string {
+  return new Date(dateStr).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   });
 }
 
-export function formatCurrency(amount: number): string {
-  return `Rs. ${amount.toLocaleString('en-IN')}`;
+export function formatCurrency(
+  amount: number,
+  currency = DEFAULT_CURRENCY,
+  locale = DEFAULT_LOCALE,
+): string {
+  return `${currency} ${amount.toLocaleString(locale)}`;
 }
 
 export function getInitials(name: string): string {
@@ -28,14 +53,16 @@ export function getInitials(name: string): string {
 
 export function bookingStatusColor(status: string): string {
   switch (status) {
-    case 'BOOKED':
+    case BookingStatusBooked:
       return 'bg-primary-500/20 text-primary-300 border border-primary-500/30';
-    case 'PICKED_UP':
+    case BookingStatusPickedUp:
       return 'bg-accent-light/10 text-accent border border-accent/30';
-    case 'COMPLETED':
+    case BookingStatusCompleted:
       return 'bg-success-light/10 text-success border border-success/30';
-    case 'CANCELED':
+    case BookingStatusCancelled:
       return 'bg-danger-light/10 text-danger border border-danger/30';
+    case BookingStatusPending:
+      return 'bg-warning-light/10 text-warning border border-warning/30';
     default:
       return 'bg-slate-200/50 text-slate-600 border border-slate-300';
   }
@@ -43,11 +70,16 @@ export function bookingStatusColor(status: string): string {
 
 export function paymentStatusColor(status: string): string {
   switch (status) {
-    case 'PAID':
+    case PaymentStatusPaid:
+    case PaymentStatusCompleted:
       return 'bg-success-light/10 text-success border border-success/30';
-    case 'PENDING':
+    case PaymentStatusPending:
+    case PaymentStatusInitiated:
+    case PaymentStatusUnpaid:
       return 'bg-warning-light/10 text-warning border border-warning/30';
-    case 'REFUNDED':
+    case PaymentStatusFailed:
+      return 'bg-danger-light/10 text-danger border border-danger/30';
+    case PaymentStatusRefunded:
       return 'bg-slate-200/50 text-slate-700 border border-slate-300';
     default:
       return 'bg-slate-200/50 text-slate-600 border border-slate-300';
@@ -56,11 +88,12 @@ export function paymentStatusColor(status: string): string {
 
 export function kycStatusColor(status: string): string {
   switch (status) {
-    case 'APPROVED':
+    case KYCStatusApproved:
       return 'bg-success-light/10 text-success border border-success/30';
-    case 'PENDING':
+    case KYCStatusPending:
+    case KYCStatusReSubmitted:
       return 'bg-warning-light/10 text-warning border border-warning/30';
-    case 'REJECTED':
+    case KYCStatusRejected:
       return 'bg-danger-light/10 text-danger border border-danger/30';
     default:
       return 'bg-slate-200/50 text-slate-600 border border-slate-300';
