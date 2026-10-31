@@ -1,5 +1,12 @@
 import React from 'react';
-import { Booking, BookingStatus } from '@/lib/types';
+import {
+  Booking,
+  BookingStatus,
+  BookingStatusBooked,
+  BookingStatusPickedUp,
+  BookingStatusCompleted,
+  BookingStatusCancelled,
+} from '@/lib/types';
 import { formatCurrency, formatDate, bookingStatusColor, paymentStatusColor } from '@/lib/utils';
 import { Calendar, Clock, MapPin, User, ChevronDown } from 'lucide-react';
 import { Badge } from './ui/Badge';
@@ -28,11 +35,11 @@ export function BookingCard({ booking, variant, onStatusChange }: BookingCardPro
                 Payment: {booking.payment_status}
               </span>
             </div>
-            
+
             <h3 className="text-lg font-bold text-slate-900">
               Booking #{booking.id.slice(-6).toUpperCase()}
             </h3>
-            
+
             <div className="flex items-center gap-4 mt-2">
               <div className="flex items-center gap-1.5 text-sm text-slate-600">
                 <Calendar className="w-4 h-4" />
@@ -59,7 +66,7 @@ export function BookingCard({ booking, variant, onStatusChange }: BookingCardPro
               Vehicle Info
             </p>
             <p className="text-sm font-medium text-slate-800">
-              Qty: {booking.booked_vehicle_quantity} 
+              Qty: {booking.booked_vehicle_quantity}
               <span className="text-slate-600 ml-1">@ {formatCurrency(booking.price_per_unit)}/{booking.pricing_type.toLowerCase()}</span>
             </p>
           </div>
@@ -99,50 +106,50 @@ export function BookingCard({ booking, variant, onStatusChange }: BookingCardPro
               onChange={(e) => onStatusChange(booking, e.target.value as BookingStatus)}
               className="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer shadow-sm"
             >
-              <option value="BOOKED">BOOKED (Active)</option>
-              <option value="PICKED_UP">PICKED UP</option>
-              <option value="COMPLETED">COMPLETED</option>
-              <option value="CANCELED">CANCELED</option>
+              <option value={BookingStatusBooked}>BOOKED (Active)</option>
+              <option value={BookingStatusPickedUp}>PICKED UP</option>
+              <option value={BookingStatusCompleted}>COMPLETED</option>
+              <option value={BookingStatusCancelled}>CANCELED</option>
             </select>
           </div>
 
           <div className="flex items-center gap-2">
-            {booking.booking_status === 'BOOKED' && (
+            {booking.booking_status === BookingStatusBooked && (
               <>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="text-danger hover:text-danger-light hover:bg-danger/10 text-xs"
-                  onClick={() => onStatusChange(booking, 'CANCELED')}
+                  onClick={() => onStatusChange(booking, BookingStatusCancelled)}
                 >
                   Cancel Booking
                 </Button>
-                <Button 
-                  variant="primary" 
+                <Button
+                  variant="primary"
                   size="sm"
                   className="text-xs"
-                  onClick={() => onStatusChange(booking, 'PICKED_UP')}
+                  onClick={() => onStatusChange(booking, BookingStatusPickedUp)}
                 >
                   Mark Picked Up
                 </Button>
               </>
             )}
 
-            {booking.booking_status === 'PICKED_UP' && (
+            {booking.booking_status === BookingStatusPickedUp && (
               <>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="text-danger hover:text-danger-light hover:bg-danger/10 text-xs"
-                  onClick={() => onStatusChange(booking, 'CANCELED')}
+                  onClick={() => onStatusChange(booking, BookingStatusCancelled)}
                 >
                   Cancel Booking
                 </Button>
-                <Button 
-                  variant="primary" 
+                <Button
+                  variant="primary"
                   size="sm"
                   className="text-xs"
-                  onClick={() => onStatusChange(booking, 'COMPLETED')}
+                  onClick={() => onStatusChange(booking, BookingStatusCompleted)}
                 >
                   Mark Completed
                 </Button>

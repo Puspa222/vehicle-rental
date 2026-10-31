@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { CheckCircle2, XCircle, AlertCircle, ArrowRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import type { PaymentVerifyResponseDTO } from '@/lib/types';
+import { PaymentStatusCompleted, PaymentStatusPaid } from '@/lib/constants';
 
 export function PaymentVerifyPage() {
   const [searchParams] = useSearchParams();
@@ -39,9 +40,9 @@ export function PaymentVerifyPage() {
   }, [verify]);
 
   const isSuccess =
-    result?.payment_status === 'COMPLETED' ||
-    result?.payment_status === 'PAID' ||
-    result?.booking?.payment_status === 'PAID';
+    result?.payment_status === PaymentStatusCompleted ||
+    result?.payment_status === PaymentStatusPaid ||
+    result?.booking?.payment_status === PaymentStatusPaid;
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center p-4">

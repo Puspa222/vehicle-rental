@@ -5,7 +5,14 @@ import { BookingCard } from '@/components/BookingCard';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Clock } from 'lucide-react';
-import { Booking, BookingStatus } from '@/lib/types';
+import {
+  Booking,
+  BookingStatus,
+  BookingStatusBooked,
+  BookingStatusPickedUp,
+  BookingStatusCompleted,
+  BookingStatusCancelled,
+} from '@/lib/types';
 import { useToast } from '@/hooks/useToast';
 import { useUIStore } from '@/stores/uiStore';
 import { Pagination } from '@/components/ui/Pagination';
@@ -45,7 +52,7 @@ export function CustomerBookingsPage() {
       title: 'Confirm Status Update',
       message: `Are you sure you want to change the status to ${newStatus.replace('_', ' ')}?`,
       confirmLabel: 'Confirm',
-      variant: newStatus === 'CANCELED' ? 'destructive' : 'default',
+      variant: newStatus === BookingStatusCancelled ? 'destructive' : 'default',
       onConfirm: async () => {
         await updateStatusMutation.mutateAsync({ id: booking.id, status: newStatus });
       }
@@ -54,10 +61,10 @@ export function CustomerBookingsPage() {
 
   const tabs = [
     { id: 'ALL', label: 'All' },
-    { id: 'BOOKED', label: 'Active' },
-    { id: 'PICKED_UP', label: 'Picked Up' },
-    { id: 'COMPLETED', label: 'Completed' },
-    { id: 'CANCELED', label: 'Canceled' },
+    { id: BookingStatusBooked, label: 'Active' },
+    { id: BookingStatusPickedUp, label: 'Picked Up' },
+    { id: BookingStatusCompleted, label: 'Completed' },
+    { id: BookingStatusCancelled, label: 'Canceled' },
   ];
 
   return (
