@@ -45,6 +45,37 @@ type ResourceKey = typeof RESOURCE[keyof typeof RESOURCE];
 
 let refreshPromise: Promise<{ access_token: string }> | null = null;
 
+export function extractErrorMessage(err: any, fallback: string): string {
+  let raw: string | undefined = undefined;
+
+  if (typeof err === 'string' && err.trim()) {
+    raw = err;
+  } else if (err && typeof err === 'object') {
+    if (typeof err.detail === 'string' && err.detail.trim()) {
+      raw = err.detail;
+    } else if (
+      Array.isArray(err.errors) &&
+      err.errors.length > 0 &&
+      typeof err.errors[0]?.message === 'string' &&
+      err.errors[0].message.trim()
+    ) {
+      raw = err.errors[0].message;
+    } else if (typeof err.message === 'string' && err.message.trim()) {
+      raw = err.message;
+    } else if (typeof err.error === 'string' && err.error.trim()) {
+      raw = err.error;
+    } else if (typeof err.title === 'string' && err.title.trim()) {
+      raw = err.title;
+    }
+  }
+
+  if (!raw) return fallback;
+
+  const cleaned = raw.replace(/^[A-Z\s_]+:\s*/, '').trim();
+  if (!cleaned) return raw;
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 async function request<T>(
   method: string,
   path: string,
@@ -107,7 +138,7 @@ async function request<T>(
     let message = `Request failed (${res.status})`;
     try {
       const err = await res.json();
-      message = err.message ?? err.error ?? err.title ?? message;
+      message = extractErrorMessage(err, message);
     } catch {
       // ignore parse errors
     }
