@@ -14,8 +14,6 @@ import {
 } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import { ToastContainer } from '../ui/Toast';
-import { ConfirmDialog } from '../ui/ConfirmDialog';
 import logo from '@/assets/logo.png';
 
 export function CustomerLayout() {
@@ -44,8 +42,6 @@ export function CustomerLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-      <ToastContainer />
-      <ConfirmDialog />
 
       {/* Mobile Header */}
       <div className="md:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-40">

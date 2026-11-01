@@ -8,6 +8,10 @@ import { AuthLayout } from './components/layout/AuthLayout';
 import { CustomerLayout } from './components/layout/CustomerLayout';
 import { PartnerLayout } from './components/layout/PartnerLayout';
 
+// UI
+import { ToastContainer } from './components/ui/Toast';
+import { ConfirmDialog } from './components/ui/ConfirmDialog';
+
 // Auth Pages
 import { WelcomePage } from './pages/auth/WelcomePage';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -66,6 +70,8 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <ToastContainer />
+        <ConfirmDialog />
         <Routes>
           {/* Root Redirect */}
           <Route 
